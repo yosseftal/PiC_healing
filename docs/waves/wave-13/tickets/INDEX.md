@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-20 (Asia/Jerusalem).
 **Updated:** 2026-10-29 (Asia/Jerusalem).
-**Status:** W13-R01 done for local scope; W13-R02 and W13-R04 active in isolated parallel branches.
+**Status:** W13-R01/R02 done for local scope; W13-R04 active in its isolated branch.
 W13-01 through W13-09 remain closed for the original approved implementation scope.
 W13-07 AC-01 and current Wave 13 manual QA remain explicitly pending under the accepted scope decisions.
 W13-09's dependent AC-01 remains unchecked as an accepted scope exception, not a passed upstream criterion.
@@ -21,7 +21,7 @@ The six W13-R tickets below are a separate refinement suite. Original tickets ar
 [Refinement specification](../specs/w13-refinement-spec.md) · [Refinement DAG](../INDEX.md#w13-r-refinement-suite)
 
 Published 2026-10-29 against audited baseline `6152e16`, using the approved conversation audit (`wave-13-audit`).
-W13-R01 is done for local scope. W13-R02 and W13-R04 are active; successors retain their acceptance dependencies.
+W13-R01/R02 are done for local scope. W13-R04 is active; successors retain their acceptance dependencies.
 Implementation follows the current parallel charter: R02 -> R03 and R04 -> R05, then R06 convergence.
 All implementation scope is inside `packages/pic-web`; ticket Resolution and index evidence are documentation exceptions.
 

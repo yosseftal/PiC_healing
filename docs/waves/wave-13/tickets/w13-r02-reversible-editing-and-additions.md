@@ -12,7 +12,7 @@ forgotten topics through Listing, including after a joint answer.
 - [W13-R03](w13-r03-phase-recovery-and-migration.md)
 - [W13-R05](w13-r05-accessible-rating-and-summary-recovery.md)
 
-**Status:** ready-for-agent
+**Status:** done — closed for the authorized local implementation scope.
 **Specification:** [W13-R refinement specification](../specs/w13-refinement-spec.md).
 **Contract:** D2, D3, D4, D5. **Audit coverage:** A2, A3.
 **Execution gate:** This turn authorizes documentation only. Begin implementation only after a separate suite execution
@@ -54,30 +54,30 @@ losing the prior group on a failed commit.
 
 ## Acceptance criteria
 
-- [ ] **AC-01:** Rating -> Priority -> Listing retains all IDs, names, manual order and current response values; Back never
+- [x] **AC-01:** Rating -> Priority -> Listing retains all IDs, names, manual order and current response values; Back never
   resets, submits, finalizes or alters use counts.
-- [ ] **AC-02:** Adding a forgotten topic requires Listing. Help, summary edit entries and stale handlers cannot create an item in
+- [x] **AC-02:** Adding a forgotten topic requires Listing. Help, summary edit entries and stale handlers cannot create an item in
   another phase.
-- [ ] **AC-03:** Listing permits explicit removal of an uncommitted row, including blank rows, while preserving every other row
+- [x] **AC-03:** Listing permits explicit removal of an uncommitted row, including blank rows, while preserving every other row
   unchanged.
-- [ ] **AC-04:** Immediate Undo restores the removed row's original ID, values and position within the active draft; removal/Undo
+- [x] **AC-04:** Immediate Undo restores the removed row's original ID, values and position within the active draft; removal/Undo
   never deletes persisted data.
-- [ ] **AC-05:** Removing the last uncommitted topic of a fresh list leaves Listing with Add available and a clear minimum-list
+- [x] **AC-05:** Removing the last uncommitted topic of a fresh list leaves Listing with Add available and a clear minimum-list
   explanation.
-- [ ] **AC-06:** Removal and Undo place focus predictably on the adjacent row, restored row or Add. Adding focuses the new name
+- [x] **AC-06:** Removal and Undo place focus predictably on the adjacent row, restored row or Add. Adding focuses the new name
   input.
-- [ ] **AC-07:** Changing pending membership clears only its Priority confirmation and any provisional answer for that pending
+- [x] **AC-07:** Changing pending membership clears only its Priority confirmation and any provisional answer for that pending
   membership; forward submission requires reconfirmation.
-- [ ] **AC-08:** Reordering in Rating preserves values and does not invalidate the unchanged membership's joint answer.
-- [ ] **AC-09:** Returning to an answered list preserves committed IDs/ratings; names are shown without prior rating dimensions
+- [x] **AC-08:** Reordering in Rating preserves values and does not invalidate the unchanged membership's joint answer.
+- [x] **AC-09:** Returning to an answered list preserves committed IDs/ratings; names are shown without prior rating dimensions
   before Rating, and committed rows have no initial-rating inputs.
-- [ ] **AC-10:** Addition to an answered Yes or No list requires a fresh actual answer for the latest complete membership, using
+- [x] **AC-10:** Addition to an answered Yes or No list requires a fresh actual answer for the latest complete membership, using
   the existing atomic membership revision action.
-- [ ] **AC-11:** Failed or conflicting membership submission retains the staged additions and original committed aggregate; retry
+- [x] **AC-11:** Failed or conflicting membership submission retains the staged additions and original committed aggregate; retry
   does not duplicate topics or rewrite prior history.
-- [ ] **AC-12:** A fresh No keeps the existing advisory/finalize-anyway path; pure reorder persists priority without requesting a
+- [x] **AC-12:** A fresh No keeps the existing advisory/finalize-anyway path; pure reorder persists priority without requesting a
   new joint answer.
-- [ ] **AC-13:** Language/help round trips and stale owner/generation callbacks preserve or reject work appropriately; no
+- [x] **AC-13:** Language/help round trips and stale owner/generation callbacks preserve or reject work appropriately; no
   cross-owner visibility or mutation is introduced.
 
 ## Test evidence criteria
@@ -96,17 +96,18 @@ through the main application seam. A passing snapshot alone does not prove keybo
 
 ## Definition of Done
 
-- [ ] The demonstration works and every AC above has concrete evidence in Resolution.
-- [ ] Targeted unit/integration and browser tests pass on the final diff, alongside typecheck, lint and dependency checks.
-- [ ] Changed behavior is tested within this slice; essential test migration is not deferred to R06.
-- [ ] Existing public contracts and safety assertions remain intact; no unsupported cross-package edits are present.
-- [ ] Shared composition, navigation, frame and message modules have coordinated ownership; prerequisite changes are integrated.
-- [ ] Commands, revision, environment, failures, reruns, skips and manual/remote limits are recorded accurately.
-- [ ] The ticket and indexes reflect actual completion; unresolved required checks prevent a false closed status.
+- [x] The demonstration works and every AC above has concrete evidence in Resolution.
+- [x] Targeted unit/integration and browser tests pass on the final diff, alongside typecheck, lint and dependency checks.
+- [x] Changed behavior is tested within this slice; essential test migration is not deferred to R06.
+- [x] Existing public contracts and safety assertions remain intact; no unsupported cross-package edits are present.
+- [x] Shared composition, navigation, frame and message modules have coordinated ownership; prerequisite changes are integrated.
+- [x] Commands, revision, environment, failures, reruns, skips and manual/remote limits are recorded accurately.
+- [x] The ticket and indexes reflect actual completion; unresolved required checks prevent a false closed status.
 
 ## Resolution
 
-**Implementation:** Draft for independent review. Listing now removes only uncommitted IDs and immediately restores the
+**Implementation:** Completed and independently reviewed for the authorized local scope.
+Listing now removes only uncommitted IDs and immediately restores the
 same row and position on Undo. Focus follows the adjacent or restored row, or Add. A membership conflict introducing a
 different membership returns to Priority and clears the stale write-recovery flag after explicit review. The v1 web
 envelope accepts an empty row array so removing the last row retains a truthful recoverable draft; R03 still owns v2.
@@ -124,9 +125,9 @@ envelope accepts an empty row array so removing the last row retains a truthful 
 - AC-10: submission and bilingual Guest browser journeys require a fresh actual answer after addition.
 - AC-11: submission suite checks frozen failed/lost responses, conflict review and retry without duplicate additions.
 - AC-12: submission suite covers fresh No advisory and pure reorder without a new answer.
-- AC-13: existing local help/locale and owner/generation suites contribute evidence; integrated review remains pending.
+- AC-13: local help/locale, owner/generation, remount Undo and independent reviews pass.
 
-These references do not claim independent review or downstream gates have passed.
+Independent Standards and Spec axes rechecked the correction with no remaining findings; downstream gates remain separate.
 
 **Independent review correction:** An old renewed-answer callback could commit after returning to Listing and changing
 membership. The mounted/probe test reproduced this for removal and Undo; an Add case also checks rejection. Captured
@@ -161,3 +162,12 @@ using installed browsers and fresh ignored output; `npm run typecheck`, `npm run
 remote authentication/integration,
 physical/native QA and existing practical-guide exception remain unresolved; this draft does not close the ticket.
 
+
+**Main integration:** Worktree commits `7e84929` and `ac4d76c` are integrated as `77e355e` and `6392e31`.
+Root reran the strict local suite on main: **49 files / 495 passed, 5 remote cases filtered**, 137.55s, exit 0.
+Root typecheck passed. Root lint passed with `--ignore-pattern ".scratch/**"` to exclude isolated worktree copies;
+the unqualified lint attempt scanned those copies and failed configuration discovery, not product rules.
+Web dependency check passed: 809 modules / 1904 dependencies, zero violations.
+Final Standards review: prior duplicated Undo-availability heuristic resolved, no documented breaches.
+Final Spec review: stale renewed-answer P2 closed, no remaining findings; frozen recovery retry identity preserved.
+Integrated local log: `.scratch/r02-integrated-local-1793307387499.log`.
