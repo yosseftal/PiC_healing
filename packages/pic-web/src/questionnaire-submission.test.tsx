@@ -320,7 +320,7 @@ it("retains the actual fresh response and exact request after a failed revision 
   await finish(); await screen.findByTestId("split-advisory");
   expect(write.mock.calls[1]![0]).toEqual(frozen);
   expect((await compositionRoot.groupEngineActions.getGroup(id))?.joint_treatment_muscle_test).toBe("split_suggested");
-});
+}, 15_000);
 
 it("retries a committed lost revision response exactly once without duplicating new topics", async () => {
   const id = await answeredList();

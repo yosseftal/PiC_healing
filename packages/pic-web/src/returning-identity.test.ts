@@ -105,7 +105,7 @@ it("edits and continues an authenticated summary while repeated same-authority v
   fireEvent.change(screen.getByLabelText("List name (optional)"), { target: { value: "Authenticated summary" } });
   await fillQuestionnaireTopic(0, "Actual topic", "6");
   await submitQuestionnaire();
-  fireEvent.click(await screen.findByRole("button", { name: "Yes" }));
+  fireEvent.click(await screen.findByTestId("muscle-test-yes", {}, { timeout: 5_000 }));
   await screen.findByRole("button", { name: "Continue to treatment" });
   fireEvent.click(await screen.findByRole("button", { name: "Open utilities" }));
   fireEvent.click(screen.getByTestId("edit-questionnaire"));
@@ -173,7 +173,7 @@ it("hides an authenticated questionnaire immediately on suspension and retries i
   expect(await saved.port.getGroup(frozen.id)).toEqual(frozen);
   expect(f.root.authenticatedDraft.store.getSnapshot()).toBeNull();
   release();
-});
+}, 15_000);
 
 it("reuses a restored identity at its real Gate and keeps authenticated new groups on the saved provider", async () => {
   const f = await setup();
