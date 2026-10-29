@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-20 (Asia/Jerusalem).
 **Updated:** 2026-10-29 (Asia/Jerusalem).
-**Status:** W13-R01 done for local scope; W13-R02 is next, followed by W13-R03 through W13-R06.
+**Status:** W13-R01 done for local scope; W13-R02 and W13-R04 active in isolated parallel branches.
 W13-01 through W13-09 remain closed for the original approved implementation scope.
 W13-07 AC-01 and current Wave 13 manual QA remain explicitly pending under the accepted scope decisions.
 W13-09's dependent AC-01 remains unchecked as an accepted scope exception, not a passed upstream criterion.
@@ -21,8 +21,8 @@ The six W13-R tickets below are a separate refinement suite. Original tickets ar
 [Refinement specification](../specs/w13-refinement-spec.md) · [Refinement DAG](../INDEX.md#w13-r-refinement-suite)
 
 Published 2026-10-29 against audited baseline `6152e16`, using the approved conversation audit (`wave-13-audit`).
-W13-R01 is done for local scope; W13-R02 is next. Subsequent tickets await their serial prerequisites.
-Implementation authorized by the current 2026-10-29 user charter; execute R01 through R06 in serial order.
+W13-R01 is done for local scope. W13-R02 and W13-R04 are active; successors retain their acceptance dependencies.
+Implementation follows the current parallel charter: R02 -> R03 and R04 -> R05, then R06 convergence.
 All implementation scope is inside `packages/pic-web`; ticket Resolution and index evidence are documentation exceptions.
 
 - **[W13-R01](w13-r01-three-phase-questionnaire.md):** complete a fresh Listing → Priority → Rating journey.
@@ -39,7 +39,7 @@ All implementation scope is inside `packages/pic-web`; ticket Resolution and ind
   **Blocked by:** W13-R03, W13-R05. **Blocking:** None.
 
 Each slice owns its tests and user-visible demonstration; R06 validates integration across all slices.
-R01 → R02 → R03 → R04 → R05 → R06 is a valid serial order. Coordinate shared files before any concurrent work.
+R02 and R04 run in isolated checkouts; the orchestrator coordinates shared files at integration.
 Historical 787-test / 205-Chromium results do not certify this suite; record fresh results and retained exceptions in R06.
 
 ## Original Wave 13 dependency DAG

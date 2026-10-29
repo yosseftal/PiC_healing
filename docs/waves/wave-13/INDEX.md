@@ -13,11 +13,12 @@ The dependent W13-09 AC-01 also remains unchecked as an accepted scope exception
 
 ## W13-R refinement suite
 
-Published 2026-10-29 against audited baseline `6152e16`. Status: **W13-R01 closed for local scope; W13-R02 is next**.
+Published 2026-10-29 against audited baseline `6152e16`.
+Status: **W13-R01 closed for local scope; W13-R02 and W13-R04 active in parallel**.
 The approved audit is the preceding conversation report (`wave-13-audit`); it is not a separate repository artifact.
 The refinement replaces the combined entry/rating flow with Listing → Priority → Rating and preserves engine contracts.
 Original ticket closures and evidence above remain historical; they do not certify this refinement.
-Implementation authorized by the user on 2026-10-29; execute R01 through R06 in the requested serial order.
+Implementation authorized by the current parallel charter: R02 -> R03 and R04 -> R05, then R06 convergence.
 
 - [Refinement specification](specs/w13-refinement-spec.md): behavior, seams, accessibility and verification contracts.
 - [W13-R01](tickets/w13-r01-three-phase-questionnaire.md): complete the fresh three-phase questionnaire. No blockers.
@@ -39,7 +40,7 @@ flowchart LR
 ```
 
 R06 requires all earlier slices transitively. R04 only requires R01; R05 needs both revised navigation and shared actions.
-A valid serial order is R01 → R02 → R03 → R04 → R05 → R06. Shared files require one coordinated writer at a time.
+The current charter uses isolated R02/R04 branches; shared-file changes converge under one orchestrator.
 Each ticket must deliver a tested user journey; R06 checks their integration rather than postponing earlier ticket tests.
 Every ticket records scope, acceptance criteria, Definition of Done, test evidence, dependency edges and an empty Resolution.
 
