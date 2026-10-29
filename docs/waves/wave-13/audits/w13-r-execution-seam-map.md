@@ -13,13 +13,13 @@ All six spawn briefs are prepared before dispatch. The current user charter supe
 
 | Seam | Existing public boundary | Owner | Risk and disposition |
 | --- | --- | --- | --- |
-| Draft -> UI | questionnaire store/actionsFor -> useQuestionnaire -> SymptomAddStep | R01, then R02 | Must-fix: phase guards, stable IDs |
-| Presentation -> navigation | questionnaire navigation store/actions -> screen frame/router | R01, then R03 | Must-fix: Back/settlement/generation |
-| Draft -> domain | complete createSubmission/revision submission in composition root | R01/R02 | Must-fix: preserve frozen retry payload |
-| Recovery -> draft/navigation | versioned web recovery envelope and public controllers | R03 | Must-fix: no serialized retry authority |
-| Frame -> screens | TherapeuticScreenFrame and existing action/button vocabulary | R04 | Should-fix: matching reserved action slots |
-| Summary -> public engine | summary read/rating flow and public GroupEngine actions | R05 | Must-fix: read-only Retry, blind focus |
-| Integration -> repositories | mounted application/provider fixtures and existing browser transport | R06 | Must-fix: retain IDs/write counts |
+| Draft/UI | store/actionsFor -> useQuestionnaire | R01/R02 | Must-fix: phase guards and stable IDs |
+| Navigation | navigation store/actions -> frame/router | R01/R03 | Must-fix: Back, settlement and generation |
+| Submission | complete composition-root submissions | R01/R02 | Must-fix: frozen retry payload |
+| Recovery | web recovery envelope -> controllers | R03 | Must-fix: no serialized retry authority |
+| Frame | TherapeuticScreenFrame -> screens | R04 | Should-fix: matching reserved slots |
+| Summary | read/rating -> public GroupEngine | R05 | Must-fix: read-only Retry and blind focus |
+| Integration | mounted app/provider/browser transport | R06 | Must-fix: retain IDs and write counts |
 
 ## Testing boundaries and safety
 

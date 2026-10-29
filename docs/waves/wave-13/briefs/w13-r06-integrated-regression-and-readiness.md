@@ -10,7 +10,8 @@
 ## Permissions
 
 Read-write: active ticket Resolution and packages/pic-web only.
-Primary owned paths under packages/pic-web/src unless specified: web tests/browser journeys and bounded web integration fixes; refinement evidence and handoff documentation.
+Primary owned paths under packages/pic-web/src unless specified: web tests/browser journeys and bounded web integration fixes;
+refinement evidence and handoff documentation.
 Read-only: CONTEXT.md, decisions.md, CLAUDE.md, AGENTS.md, public engine/port interfaces, frozen specifications.
 Off limits: engine/adapters and their tests; SQL/migrations/seeds; dependencies/lockfiles; unrelated content.
 The orchestrator owns suite indexes, handoffs and commits; do not commit shared files independently.
@@ -125,11 +126,13 @@ because each Symptom Group's symptoms are distinct Work Session concerns.
 
 **Consequences:**
 
-- Schema: symptom row includes **`polarity`** field (Positive / Negative) + optional **`intensity`** or **`strength`** field (magnitude, TBD in
+- Schema: symptom row includes **`polarity`** field (Positive / Negative) + optional **`intensity`** or **`strength`** field
+  (magnitude, TBD in
   OpenSpec). Rating history tracks polarity changes and timestamps.
 - UX / Inquiry Session:
   - When suggesting a rating, display **current polarity** (but allow EM to flip it).
-  - During **Smart-Link→suggest-rating**, surface a modal or side panel: "This technique is now linked to [Group Name]. Would you like to
+  - During **Smart-Link→suggest-rating**, surface a modal or side panel: "This technique is now linked to [Group Name]. Would
+    you like to
     rate symptoms in that group?" with an affordance to rate or skip.
   - Always rate **one symptom** per action; optionally chain to the next symptom if the EM wants (sequence mode for convenience).
 - Copy: "Rate symptoms one at a time — each reflects how you're experiencing this part of your healing journey."
@@ -144,7 +147,8 @@ because each Symptom Group's symptoms are distinct Work Session concerns.
 
 **Status:** Agreed (2026-06-22, Yossef-Tal & Sigal) — resolves **GQ-007**
 
-**Context:** **DEC-009** introduces **Polarity** (Positive or Negative valence). **GQ-007** asked whether Polarity and **Intensity**
+**Context:** **DEC-009** introduces **Polarity** (Positive or Negative valence). **GQ-007** asked whether Polarity and
+**Intensity**
 (magnitude: 0–10) are separate data dimensions or linked/merged. Answer is **Option A: Separate**.
 
 **Decision:**
@@ -195,7 +199,8 @@ prior rating dimensions should the system show or hide? Answer is **Option A wit
 
 **Decision:**
 
-1. **Default: Both hidden (strongest bias prevention):** When offering a **blind re-rating** session, the system **hides both prior
+1. **Default: Both hidden (strongest bias prevention):** When offering a **blind re-rating** session, the system **hides both
+  prior
    Polarity and prior Intensity** by default. The Event Manager rates fresh, with zero anchoring to the old state. This maximizes
    the integrity of the blind rating and prevents magnitude/polarity anchoring bias.
 
@@ -246,23 +251,28 @@ Symptom Group ever reaches a "done" or "archived" state. Answer is **Option A wi
 
 **Decision:**
 
-1. **Perpetual by Default (No Forced Closure):** Symptom Groups are **never automatically marked as "done"** or hidden. They remain
+1. **Perpetual by Default (No Forced Closure):** Symptom Groups are **never automatically marked as "done"** or hidden. They
+  remain
    **perpetually available** in the EM's Symptom Group list and can be re-opened anytime. This honors the **self-healing as an
    ongoing journey** principle and avoids creating a sense of finality or forced closure.
 
-2. **User-Initiated Archival (Optional):** The Event Manager may **manually archive** a Symptom Group at any time via a simple action
+2. **User-Initiated Archival (Optional):** The Event Manager may **manually archive** a Symptom Group at any time via a simple
+  action
    (e.g., "Archive this group" button in group settings). Archived groups:
    - Move to an **"Archived"** or **"Inactive"** tab / view.
    - Remain fully **searchable, accessible, and restorable**.
    - Can be **un-archived anytime** if symptoms resurface or the EM wants to revisit them (e.g., full undo).
 
-3. **No Forced Dormancy:** The system does **not** automatically transition a group to dormant or archived states based on inactivity
+3. **No Forced Dormancy:** The system does **not** automatically transition a group to dormant or archived states based on
+  inactivity
    timers or other heuristics. **Only the Event Manager decides** when a group feels "complete enough" to archive.
 
-4. **Perpetual Timeline:** All documentation, ratings, and Integrating treatments remain **permanently** in the Work Session history,
+4. **Perpetual Timeline:** All documentation, ratings, and Integrating treatments remain **permanently** in the Work Session
+  history,
    whether the group is active or archived.
 
-**Rationale:** Perpetuity + user control honors the **Ownership** pillar (EM decides when/if to archive) and the self-healing continuum
+**Rationale:** Perpetuity + user control honors the **Ownership** pillar (EM decides when/if to archive) and the self-healing
+continuum
 (no false endpoints). Archival is a convenience feature for decluttering active views, not a lifecycle gate.
 
 **Consequences:**
@@ -284,14 +294,16 @@ Symptom Group ever reaches a "done" or "archived" state. Answer is **Option A wi
 
 **Status:** Agreed (2026-06-22, Yossef-Tal & Sigal) — resolves **GQ-011**
 
-**Context:** **DEC-001** defines Atomic Focus per Inquiry Session (one focus target). **GQ-011** clarified the mechanics of the two
+**Context:** **DEC-001** defines Atomic Focus per Inquiry Session (one focus target). **GQ-011** clarified the mechanics of
+the two
 NEMAR paths (Left: root cause diagnosis; Right: treatment selection). Answer is **Option C (Organic Flow)** with Self-Sabotage
 redesigned as a dynamic symptom, and session documentation split into unit-level + session-level records.
 
 **Decision:**
 
 1. **Self-Sabotage as a Dynamic, Group-Specific Symptom (not a separate gate):**
-   - **"Self-Sabotage"** (הכשלה עצמית) is **not** a mandatory pre-session check. Instead, it is a **symptom that can be added to any
+   - **"Self-Sabotage"** (הכשלה עצמית) is **not** a mandatory pre-session check. Instead, it is a **symptom that can be added
+     to any
      Symptom Group** at any time.
    - Each Symptom Group has its **own independent instance** of the Self-Sabotage symptom (if included), with independent
      **Polarity** and **Intensity** ratings (0–10).
@@ -300,7 +312,8 @@ redesigned as a dynamic symptom, and session documentation split into unit-level
    - The EM may add or remove the Self-Sabotage symptom from a group based on current relevance.
 
 2. **Organic Path Selection & Continuity (Option C):**
-   - An Inquiry Session on a Symptom Group supports **organic flow** between Left (diagnose root causes) and Right (select treatments).
+   - An Inquiry Session on a Symptom Group supports **organic flow** between Left (diagnose root causes) and Right (select
+     treatments).
    - The session remains **anchored to one focus target** (one Symptom Group), honoring **Atomic Focus** on the group itself.
    - Within that group, the EM may:
      - Ask Left-path NEMAR questions (using a **Causes Table**) to diagnose causes.
@@ -351,7 +364,8 @@ redesigned as a dynamic symptom, and session documentation split into unit-level
    system asks NEMAR about pairs ("Is it **Physical OR Emotional**?"). Only if the answer is **Yes**, 
    the system splits into **two separate NEMAR questions** ("Is it **Physical**?" and "Is it **Emotional**?").
      This keeps category discovery efficient while respecting the body's binary choices.
-   - **Rationale:** Honors the body's intelligence — sometimes the body says "all of these could help" (global Yes) or "none of the standard
+   - **Rationale:** Honors the body's intelligence — sometimes the body says "all of these could help" (global Yes) or "none
+     of the standard
      causes fit" (global No), and the EM needs visual context to make the final choice.
 
 7. **Scope Definition & Completion Verification (Additional NEMAR Questions):**
@@ -365,7 +379,8 @@ redesigned as a dynamic symptom, and session documentation split into unit-level
 
 **Refines:**
 
-- **DEC-001 (Atomic Focus):** Atomic Focus applies per **focus target** (Symptom Group), not per **path unit**. One group = one session;
+- **DEC-001 (Atomic Focus):** Atomic Focus applies per **focus target** (Symptom Group), not per **path unit**. One group =
+  one session;
   multiple causes/treatments within that session are supported.
 - **DEC-002 (Work Session continuity):** Multi-layered docs enrich the group's persistent Work Session log with both granular and
   holistic narratives.
@@ -401,13 +416,15 @@ for final selection. Multi-layered docs preserve both precision (unit work) and 
     - **Category selection (with pairwise option):**
       - **Standard:** "Is the most NEMAR [Cause/Treatment] **Physical** / **Emotional** / **Energetic** / **Conscious**?" 
         [One-at-a-time or direct picker].
-      - **Pairwise mode (if EM prefers):** System groups categories two-by-two. NEMAR question: "Is it **Physical OR Emotional**?" 
+      - **Pairwise mode (if EM prefers):** System groups categories two-by-two. NEMAR question: "Is it **Physical OR
+        Emotional**?"
         If Yes, system then asks: "Is it **Physical**?" and "Is it **Emotional**?" separately to narrow further. If No, 
         system moves to next pair (e.g., "Is it **Energetic OR Conscious**?").
     - **Item-by-item after category (if not overridden by user preference):** 
     "Is **[Item Name]** the most NEMAR [Cause/Treatment] for me right now?" 
       [Presented sequentially, one item per screen—Atomic Focus].
-    - **Intuitive Choice override:** If global NEMAR to category/table = Yes or No, display full table for intuitive scan + selection.
+    - **Intuitive Choice override:** If global NEMAR to category/table = Yes or No, display full table for intuitive scan +
+      selection.
   - **Unit affordances:** "What did you discover?" (cause), "What did you execute?" (treatment) capture unit-level docs.
   - **Completion verification:** "Is it NEMAR that this treatment has finished successfully?" — this is the mandatory
     **Terminal NEMAR** (**DEC-015** §7b), presented **before** Finish, not an optional check afterward (superseded
@@ -715,7 +732,8 @@ and canonicalizes the Terminal NEMAR "No" response as **Integrating** (§4, §7b
        ### Step 3: Hold the Awareness
        Maintain this feeling for 30 seconds without forcing.
        ```
-   - **Benefits:** Clear, simple parsing logic; easy for EM and course creators to add steps; consistent structure across all protocols.
+   - **Benefits:** Clear, simple parsing logic; easy for EM and course creators to add steps; consistent structure across all
+     protocols.
 
 9. **Content Transformation Pipeline — Unit Rationale Extraction:**
    - A **Content Parser** converts existing HTML content and future Structured Markdown into JSON Atomic Unit entries, with the
@@ -1025,7 +1043,8 @@ claiming no technical gates exist.
 **Resolution:** A single unified **Unified Player** state machine, fully specified in the amended **DEC-015**:
 
 - **One Player, one model** for treatments, techniques, and course lessons — "Atomic Unit" replaces "step" and "block."
-- **Unit-level actions** (Done / Skip / Back) are reversible, low-stakes, and identical everywhere. **Container-level terminal button
+- **Unit-level actions** (Done / Skip / Back) are reversible, low-stakes, and identical everywhere. **Container-level terminal
+  button
   logic** (refined 2026-07-06) branches conditionally at the final unit:
   - **If all units `completed`:** standard **[Finish]** → success declaration.
   - **If any unit `skipped` or `unseen`:** two explicit options — **[Review Skipped]** (navigate to first deferred unit, optional
@@ -1214,7 +1233,8 @@ R01 temporary reload fallback is Listing with fields retained; R03 owns the new 
 
 ## Execution contract
 
-Run /implement with this brief and [ticket](../tickets/w13-r06-integrated-regression-and-readiness.md); apply /tdd at the approved seams.
+Run /implement with this brief and [ticket](../tickets/w13-r06-integrated-regression-and-readiness.md); apply /tdd at the
+approved seams.
 Read C:/Users/benda/.agents/skills/implement/SKILL.md and tdd/SKILL.md plus its test/mocking references.
 Use red -> green vertical slices, regular typecheck and targeted tests; report exact commands/results.
 Read the refinement specification, core docs and applicable ADRs before editing.
