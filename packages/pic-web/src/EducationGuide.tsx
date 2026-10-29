@@ -1,3 +1,4 @@
+import { FrameNavigation } from "./action-layout/FrameActions";
 import { useLocale } from "./i18n/locale-provider";
 import { resolveEducationMessage } from "./education-messages";
 import type { EducationSection } from "./education-content";
@@ -15,8 +16,8 @@ export function EducationGuide({ sections, videoTitle, onReturn }: EducationGuid
   const { locale } = useLocale();
   const message = (key: "guideTitle" | "guideStage" | "guideReturn") => resolveEducationMessage(locale, key).text;
   return <div className="h-full min-h-0" data-testid="education-guide">
-    <TherapeuticFrame title={message("guideTitle")} stageLabel={message("guideStage")}>
-    <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-4">
+    <TherapeuticFrame title={message("guideTitle")} stageLabel={message("guideStage")}
+      navigation={<FrameNavigation onClick={onReturn}>{message("guideReturn")}</FrameNavigation>}>
       <TherapeuticContentCard aria-label={message("guideTitle")}>
         <div className="grid gap-6">
           {sections.map((section) => <section key={section.id} id={section.id} lang={section.locale}
@@ -33,10 +34,6 @@ export function EducationGuide({ sections, videoTitle, onReturn }: EducationGuid
           <OfficialVideo title={videoTitle} />
         </div>
       </TherapeuticContentCard>
-      <button type="button" className={UTILITY_CONTROL} onClick={onReturn}>
-        {message("guideReturn")}
-      </button>
-    </div>
     </TherapeuticFrame>
   </div>;
 }

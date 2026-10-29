@@ -62,10 +62,9 @@ describe("AtomicActionLayout", () => {
     const region = screen.getByRole("group", { name: "Available actions" });
     const controls = Array.from(region.querySelectorAll<HTMLElement>("button, a"));
     expect(controls.map((control) => control.textContent)).toEqual([
-      "ContinueUnavailable",
+      "Continue",
       "Review guidance",
     ]);
-    expect(controls.every((control) => control.style.minBlockSize === "var(--size-pic-touch)")).toBe(true);
     expect((within(region).getByRole("button", { name: "Continue" }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(region).getByRole("link", { name: "Review guidance" }).getAttribute("href")).toBe(
       "/guidance",

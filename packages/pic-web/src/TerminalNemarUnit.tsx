@@ -1,3 +1,4 @@
+import { useGateFocus } from "./gate-focus-context";
 /** Mandatory closing muscle test (DEC-015 §7b), reflected from the Player session. */
 import { useState, type RefObject } from "react";
 import {
@@ -29,6 +30,7 @@ export function TerminalNemarUnit({
   onFinishResolved,
 }: TerminalNemarUnitProps) {
   const { message } = useLocale();
+  const gateInvoker = useGateFocus();
   const { respondTerminalNemar } = usePlayerEngineActions();
   const { onFinishRequested } = useSessionEngineActions();
   const [editing, setEditing] = useState(false);
@@ -82,7 +84,7 @@ export function TerminalNemarUnit({
     {
       id: "retry-finish",
       kind: "button", label: message("player.retryFinish").text, intent: "secondary",
-      onAction: () => void retryFinishRequest(),
+      onAction: (event) => { gateInvoker.current = event.currentTarget; void retryFinishRequest(); },
     },
   ] : showChoices ? [
     {
@@ -99,7 +101,7 @@ export function TerminalNemarUnit({
     {
       id: "finish",
       kind: "button", label: message("player.finish").text, testId: "finish-button", intent: "primary",
-      onAction: () => void finish(),
+      onAction: (event) => { gateInvoker.current = event.currentTarget; void finish(); },
     },
     {
       id: "change-response",

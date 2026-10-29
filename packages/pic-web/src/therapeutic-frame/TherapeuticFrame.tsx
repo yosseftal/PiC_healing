@@ -38,6 +38,10 @@ type TherapeuticFrameBaseProps = {
   tone?: TherapeuticFrameTone;
   utilityTrigger?: ReactNode;
   navigation?: ReactNode;
+  primaryAction?: ReactNode;
+  secondaryAction?: ReactNode;
+  actionsLabel?: string;
+  reserveActions?: boolean;
   width?: TherapeuticFrameWidth;
 };
 
@@ -119,6 +123,10 @@ export function TherapeuticFrame({
   tone = "neutral",
   utilityTrigger,
   navigation,
+  primaryAction,
+  secondaryAction,
+  actionsLabel,
+  reserveActions = true,
   width = "reading",
   ...accessibleName
 }: TherapeuticFrameProps) {
@@ -135,12 +143,13 @@ export function TherapeuticFrame({
       className="pic-therapeutic-frame"
       data-tone={tone}
       data-width={width}
+      data-actions-reserved={reserveActions}
       lang={locale?.locale}
       dir={locale?.direction}
     >
       <header className="pic-therapeutic-frame__header">
+        <div className="pic-therapeutic-frame__navigation" data-testid="frame-back-slot">{navigation}</div>
         <div className="pic-therapeutic-frame__heading">
-          {navigation}
           {eyebrow === undefined ? null : (
             <div className="pic-therapeutic-frame__eyebrow">{eyebrow}</div>
           )}
@@ -163,6 +172,11 @@ export function TherapeuticFrame({
       >
         {children}
       </div>
+      {reserveActions ? <footer className="pic-therapeutic-frame__footer" role="group"
+        aria-label={actionsLabel ?? (locale?.locale === "he" ? "פעולות זמינות" : "Available actions")}>
+        <div className="pic-frame-slot" data-testid="frame-secondary-slot">{secondaryAction}</div>
+        <div className="pic-frame-slot" data-testid="frame-primary-slot">{primaryAction}</div>
+      </footer> : null}
     </section>
   );
 }

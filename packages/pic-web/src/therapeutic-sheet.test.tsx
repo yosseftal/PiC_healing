@@ -30,8 +30,8 @@ describe("TherapeuticSheet", () => {
     renderSheet();
 
     const trigger = screen.getByRole("button", { name: "Open session utilities" });
-    expect(trigger.className).toContain("min-h-11");
-    expect(trigger.className).toContain("min-w-11");
+    expect(trigger.className).toContain("min-h-12");
+    expect(trigger.className).toContain("min-w-12");
 
     fireEvent.click(trigger);
 

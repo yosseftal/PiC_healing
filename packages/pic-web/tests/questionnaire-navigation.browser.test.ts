@@ -57,7 +57,8 @@ for (const locale of ["he", "en"] as const) for (const reduced of [false, true])
       await expect(active.getByTestId("split-advisory")).toHaveCount(0);
       await back.click();
       await expect(active.getByTestId("muscle-test-yes")).toBeVisible();
-      await active.getByRole("button", { name: he ? "המשך" : "Continue", exact: true }).click();
+      await active.getByRole("button", { name: he ? "פתיחת הכלים" : "Open utilities", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button", { name: he ? "המשך" : "Continue", exact: true }).click();
       await expect(active.getByTestId("finalize-anyway")).toBeVisible();
       await expect(active.getByTestId("split-advisory")).toHaveCount(0);
       await expect(page.locator("#root")).toHaveAttribute("data-action-calls", writes!);

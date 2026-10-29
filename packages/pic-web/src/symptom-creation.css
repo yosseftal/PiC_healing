@@ -34,7 +34,7 @@
 }
 .pic-symptom-step {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--spacing-pic-calm-2);
   min-block-size: 0;
   min-inline-size: 0;

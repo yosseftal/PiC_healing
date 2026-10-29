@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useCompletionPresentation } from "./completion-context";
 import { completionMessage } from "./completion-messages";
-import { UTILITY_CONTROL } from "./control-affordance";
+import { FrameAction } from "./action-layout/FrameActions";
 import { useLocale } from "./i18n/locale-provider";
 import { TherapeuticContentCard } from "./therapeutic-frame/TherapeuticFrame";
 import { TherapeuticScreenFrame } from "./therapeutic-frame/TherapeuticScreenFrame";
@@ -20,12 +20,11 @@ export function CompletionRecoveryScreen() {
     finally { setChecking(false); }
   }
   return <section data-testid="completion-recovery-screen">
-    <TherapeuticScreenFrame title={title.text} stageLabel={title.text} allowInquiryReset>
+    <TherapeuticScreenFrame title={title.text} stageLabel={title.text} allowInquiryReset
+      primaryAction={<FrameAction disabled={pending} aria-busy={pending} onClick={() => void retry()}>
+        {completionMessage(locale, "retry").text}</FrameAction>}>
       <TherapeuticContentCard aria-label={title.text}>
         <p role="status">{completionMessage(locale, pending ? "checking" : "recovery").text}</p>
-        {!pending ? <button type="button" className={UTILITY_CONTROL} onClick={() => void retry()}>
-          {completionMessage(locale, "retry").text}
-        </button> : null}
       </TherapeuticContentCard>
     </TherapeuticScreenFrame>
   </section>;

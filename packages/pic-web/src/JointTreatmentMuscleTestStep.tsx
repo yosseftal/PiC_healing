@@ -8,7 +8,7 @@ import { QuestionnaireEditUtility } from "./QuestionnaireEditUtility";
 import { useInquiryUtilities } from "./inquiry-utilities-context";
 import { useQuestionnaireNavigation } from "./questionnaire-navigation-context";
 import { UTILITY_CONTROL } from "./control-affordance";
-import { AtomicActionLayout, type ActionTuple } from "./action-layout/AtomicActionLayout";
+import { AtomicActionLayout, ActionControl, type ActionTuple } from "./action-layout/AtomicActionLayout";
 import { useLocale } from "./i18n/locale-provider";
 import { LocalizedMessage } from "./i18n/localized-message";
 import { TherapeuticContentCard } from "./therapeutic-frame/TherapeuticFrame";
@@ -60,6 +60,12 @@ export function JointTreatmentMuscleTestStep({ groupId }: JointTreatmentMuscleTe
       questionnaireContinue={!awaitingFinalize && revision.answer && !revision.revising && !revision.recovery && !revision.busy ?
         () => revision.answer === "split_suggested" ? navigation.actions.showAdvisory() :
           navigation.actions.show("group-summary") : undefined}
+      primaryAction={actions.find((action) => action.intent === "primary") ?
+        <ActionControl action={actions.find((action) => action.intent === "primary")!}
+          selectedLabel={message("player.selected").text} /> : undefined}
+      secondaryAction={actions.find((action) => action.intent !== "primary") ?
+        <ActionControl action={actions.find((action) => action.intent !== "primary")!}
+          selectedLabel={message("player.selected").text} /> : undefined}
       title={message("joint.title").text} stageLabel={message("joint.title").text}
       utilities={<><QuestionnaireEditUtility />
       {revision.recovery ? <div role="status">
@@ -76,8 +82,7 @@ export function JointTreatmentMuscleTestStep({ groupId }: JointTreatmentMuscleTe
       </div> : null}</>}>
       <TherapeuticContentCard aria-label={message("joint.title").text}>
         <div data-testid="joint-treatment-muscle-test">
-          <AtomicActionLayout actions={actions} actionsLabel={message("player.availableActions").text}
-            selectedLabel={message("player.selected").text} primaryContent={<>
+          <AtomicActionLayout primaryContent={<>
               <p><LocalizedMessage message={message("joint.question")} /></p>
               {awaitingFinalize && !advisoryDismissed ? <p data-testid="split-advisory" role="status">
                 <LocalizedMessage message={message("joint.advisory")} />

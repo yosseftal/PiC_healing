@@ -1,3 +1,4 @@
+import { GateFocusProvider } from "./gate-focus-context";
 /**
  * React Context boundary (ticket 14) between `./composition-root.ts` and every screen/component: this is
  * how the tree reaches the one composition-root-constructed `SessionEngine`'s state and actions "with no
@@ -6,7 +7,7 @@
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import type { SessionState } from "pic-engine";
 import { compositionRoot } from "./composition-root";
-import { inquiryDraftStore } from "./inquiry-lifecycle";
+import { inquiryDraftStore, inquiryGenerationStore } from "./inquiry-lifecycle";
 
 type SessionEngineActions = typeof compositionRoot.sessionEngineActions;
 type PromotePathActions = typeof compositionRoot.promotePathActions;
@@ -21,11 +22,16 @@ const SessionEngineContext = createContext<SessionEngineContextValue | null>(nul
 /** Wraps the whole app once, at the top (see `App.tsx`) - never re-constructed by a re-render. */
 export function SessionEngineProvider({ children }: { children: ReactNode }) {
   useEffect(() => compositionRoot.authLifecycle.start(), []);
+  const identity = useSyncExternalStore(compositionRoot.authPresentationStore.subscribe,
+    compositionRoot.authPresentationStore.getSnapshot);
+  const generation = useSyncExternalStore(inquiryGenerationStore.subscribe, inquiryGenerationStore.getSnapshot);
   const value: SessionEngineContextValue = {
     actions: compositionRoot.sessionEngineActions,
     promotePathActions: compositionRoot.promotePathActions,
   };
-  return <SessionEngineContext.Provider value={value}>{children}</SessionEngineContext.Provider>;
+  return <SessionEngineContext.Provider value={value}>
+    <GateFocusProvider owner={identity.owner} generation={generation}>{children}</GateFocusProvider>
+  </SessionEngineContext.Provider>;
 }
 
 function useSessionEngineContext(): SessionEngineContextValue {

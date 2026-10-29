@@ -6,13 +6,13 @@ export const CONTROL_FOCUS = [
 ].join(" ");
 
 export const INPUT_CONTROL = [
-  "min-h-11 min-w-11 rounded-pic-button border border-pic-quiet bg-pic-surface",
+  "min-h-12 min-w-12 rounded-pic-button border border-pic-quiet bg-pic-surface",
   "px-3 py-2 text-pic-ink",
   CONTROL_FOCUS,
 ].join(" ");
 
 export const UTILITY_CONTROL = [
-  "inline-flex min-h-11 min-w-11 items-center justify-center gap-2",
+  "inline-flex min-h-12 min-w-12 items-center justify-center gap-2",
   "rounded-pic-button border border-pic-quiet bg-pic-surface px-3 py-2 text-pic-ink",
   "hover:bg-pic-sage-50 disabled:cursor-default disabled:opacity-50",
   CONTROL_FOCUS,

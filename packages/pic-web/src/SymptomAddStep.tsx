@@ -1,3 +1,4 @@
+import { FrameAction } from "./action-layout/FrameActions";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Intensity, Polarity } from "pic-engine";
 import { ArrowDown, ArrowUp } from "lucide-react";
@@ -53,6 +54,17 @@ export function SymptomAddStep(): ReactNode {
   return <TherapeuticScreenFrame allowInquiryReset questionnaireLocation="create-group"
     questionnaireBack={state.phase === "listing" ? undefined : () => { void actions.backPhase(); }}
     title={message(state.phase === "priority" ? "questionnaire.priorityPhase" : `questionnaire.${state.phase}`).text}
+    primaryAction={<FrameAction type="button" data-testid="finish-symptom-addition"
+          disabled={state.busy || navigation.state.waiting} onClick={() => void finish()}>
+          <LocalizedMessage message={message(state.existing !== null && !state.revising ? "symptom.done" :
+            state.phase === "listing" ? "questionnaire.reviewPriorities" : state.phase === "priority" ?
+              "questionnaire.confirmOrder" : "questionnaire.submit")} />
+        </FrameAction>}
+    secondaryAction={state.phase === "listing" && (state.existing === null || state.revising) ?
+        <FrameAction ref={addButton} intent="secondary" form="questionnaire-form" type="submit"
+          data-testid="add-symptom-action" disabled={locked}>
+          <LocalizedMessage message={message("symptom.add")} />
+        </FrameAction> : null}
     stageLabel={message("group.stage").text}
     utilities={state.recovery ? <div role="status">
       <p><LocalizedMessage message={message("symptom.recovery")} /></p>
@@ -68,7 +80,8 @@ export function SymptomAddStep(): ReactNode {
       </button> : null}
     </div> : null}
   >
-    <form ref={form} className="pic-symptom-step" data-testid="symptom-add-step" data-phase={state.phase} onSubmit={add}>
+    <form id="questionnaire-form" ref={form} className="pic-symptom-step" data-testid="symptom-add-step"
+      data-phase={state.phase} onSubmit={add}>
       <TherapeuticContentCard aria-label={message("group.card").text}>
         <div className="pic-symptom-form">
           {state.revising ? <p role="status"><LocalizedMessage message={message("questionnaire.pending")} /></p> : null}
@@ -166,19 +179,6 @@ export function SymptomAddStep(): ReactNode {
             <LocalizedMessage message={message("symptom.recoveryHint")} /></p> : null}
         </div>
       </TherapeuticContentCard>
-      <div className="pic-symptom-form__actions" role="group" aria-label={message("player.availableActions").text}>
-        {state.phase === "listing" && (state.existing === null || state.revising) ?
-        <button ref={addButton} className={UTILITY_CONTROL} type="submit"
-          data-testid="add-symptom-action" disabled={locked}>
-          <LocalizedMessage message={message("symptom.add")} />
-        </button> : null}
-        <button className={UTILITY_CONTROL} type="button" data-testid="finish-symptom-addition"
-          disabled={state.busy || navigation.state.waiting} onClick={() => void finish()}>
-          <LocalizedMessage message={message(state.existing !== null && !state.revising ? "symptom.done" :
-            state.phase === "listing" ? "questionnaire.reviewPriorities" : state.phase === "priority" ?
-              "questionnaire.confirmOrder" : "questionnaire.submit")} />
-        </button>
-      </div>
     </form>
   </TherapeuticScreenFrame>;
 }

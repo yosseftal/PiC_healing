@@ -123,7 +123,7 @@ test("places the utility at logical inline-end in LTR and RTL", async ({ page })
       direction,
       viewport: { width: 390, height: 844 },
     });
-    const heading = await page.getByRole("heading", { name: "Therapeutic viewport" }).boundingBox();
+    const heading = await page.getByTestId("frame-back-slot").boundingBox();
     const utility = await page.getByRole("button", { name: "Open utilities" }).boundingBox();
 
     if (heading === null || utility === null) {

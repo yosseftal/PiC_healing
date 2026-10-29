@@ -53,7 +53,8 @@ for (const locale of ["he", "en"] as const) {
         expect(geometry.y).toBeGreaterThanOrEqual(0);
         expect(geometry.right).toBeLessThanOrEqual(viewport.width);
         expect(geometry.bottom).toBeLessThanOrEqual(viewport.height);
-        expect(geometry.overflow).toBe("auto");
+        expect(geometry.overflow).toBe("hidden");
+        await expect(gate.getByTestId("persistence-gate-body")).toHaveCSS("overflow-y", "auto");
         const contrast = await gate.evaluate((element) => {
           const luminance = (color: string) => {
             const channels = color.match(/[\d.]+/g)!.slice(0, 3).map((value) => {
@@ -75,6 +76,8 @@ for (const locale of ["he", "en"] as const) {
           expect(box!.height).toBeGreaterThanOrEqual(44);
         }
         await page.keyboard.press("Tab");
+        await expect(gate.getByRole("button", { name: /סגירה וחזרה לסשן|Close and return to session/ })).toBeFocused();
+        await page.keyboard.press("Tab");
         await expect(gate.getByLabel(text.email)).toBeFocused();
         await page.keyboard.type("fixture@example.com");
         await page.keyboard.press("Tab");
@@ -87,7 +90,10 @@ for (const locale of ["he", "en"] as const) {
         await page.keyboard.press("Enter");
         await expect(gate.getByText(text.pending, { exact: true })).toBeVisible();
         await expectReadable(gate.locator("p"));
-        await expect(gate.getByRole("button")).toHaveCount(0);
+        await expect(gate.getByRole("button")).toHaveCount(1);
+        await expect(gate.getByRole("button")).toBeDisabled();
+        await page.keyboard.press("Escape");
+        await expect(gate).toBeVisible();
         expect(await gate.evaluate((element, node) => element === node, original)).toBe(true);
         expect(await page.evaluate(() => localStorage.getItem("pic:guest-repository:v1"))).toBe(before);
         await page.evaluate(() => window.dispatchEvent(new Event("fixture-reject-promotion")));
@@ -95,12 +101,14 @@ for (const locale of ["he", "en"] as const) {
         await expectReadable(gate.locator("p, button:not(:disabled)"));
         await gate.focus();
         await page.keyboard.press("Tab");
+        await page.keyboard.press("Tab");
         await expect(gate.getByRole("button", { name: text.retry })).toBeFocused();
         await page.keyboard.press("Enter");
         await expect(gate.getByText(text.pending, { exact: true })).toBeVisible();
         await page.evaluate(() => window.dispatchEvent(new Event("fixture-reject-promotion")));
         await expect(gate.getByText(text.recovery, { exact: true })).toBeVisible();
         await gate.focus();
+        await page.keyboard.press("Tab");
         await page.keyboard.press("Tab");
         await page.keyboard.press("Tab");
         await expect(gate.getByRole("button", { name: text.discard })).toBeFocused();
@@ -118,7 +126,7 @@ for (const locale of ["he", "en"] as const) {
         await page.getByRole("button", {
           name: locale === "en" ? "Discard draft and start new" : "למחוק את הטיוטה ולהתחיל מחדש", exact: true,
         }).click();
-        await expect(gate).toBeHidden();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
         expect(await page.evaluate(() => localStorage.getItem("pic-web.locale.v1"))).toBe(locale);
         expect(await page.evaluate(() => localStorage.getItem("pic:guest-repository:v1"))).toBeNull();
         await page.reload();

@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
+import { OverlayClose, OverlayHeader } from "./action-layout/FrameActions";
 import {
   type ReactNode,
   type RefObject,
@@ -15,6 +15,7 @@ import "./therapeutic-sheet.css";
 export interface TherapeuticSheetProps {
   children: ReactNode;
   closeLabel?: string;
+  closeDisabled?: boolean;
   contentLabel?: string;
   defaultOpen?: boolean;
   description?: string;
@@ -59,6 +60,7 @@ function useInertBackground(open: boolean, triggerRef: RefObject<HTMLButtonEleme
 export function TherapeuticSheet({
   children,
   closeLabel,
+  closeDisabled = false,
   contentLabel,
   defaultOpen = false,
   description,
@@ -143,7 +145,9 @@ export function TherapeuticSheet({
             }
           }}
         >
-          <header className="flex items-start gap-4 border-b border-pic-line p-6">
+          <OverlayHeader close={<Dialog.Close asChild>
+            <OverlayClose disabled={closeDisabled} aria-label={closeLabel ?? `Close ${title.toLocaleLowerCase()}`} />
+          </Dialog.Close>}>
             <div className="min-w-0 flex-1">
               <Dialog.Title asChild>
                 <h2 className="m-0 text-pic-heading font-pic-heading text-pic-ink" id={titleId}>
@@ -158,14 +162,7 @@ export function TherapeuticSheet({
                 </Dialog.Description>
               )}
             </div>
-            <Dialog.Close
-              aria-label={closeLabel ?? `Close ${title.toLocaleLowerCase()}`}
-              className={`${UTILITY_CONTROL} shrink-0`}
-              type="button"
-            >
-              <X aria-hidden="true" size={20} strokeWidth={2} />
-            </Dialog.Close>
-          </header>
+          </OverlayHeader>
 
           <div
             aria-label={contentLabel ?? `${title} content`}

@@ -1,3 +1,4 @@
+import { useGateFocus } from "./gate-focus-context";
 /**
  * Sovereign Finish controls (DEC-015 §4, §7b). Dumb reflection from `PlayerSession` — never calls
  * `playerEngine.finish` directly; guest path gates through `SessionEngine.onFinishRequested`.
@@ -19,6 +20,7 @@ export function FinishBar({
   onFinishResolved?: () => void;
 }) {
   const { message } = useLocale();
+  const gateInvoker = useGateFocus();
   const { onFinishRequested } = useSessionEngineActions();
   const {
     status: finishStatus,
@@ -50,14 +52,14 @@ export function FinishBar({
         className={UTILITY_CONTROL}
         type="button"
         data-testid="finish-anyway-button"
-        onClick={() => void finish()}
+        onClick={(event) => { gateInvoker.current = event.currentTarget; void finish(); }}
       >
         <LocalizedMessage message={message("player.finishAnyway")} />
       </button>
       {finishStatus === "recovery" ? (
         <div role="status">
           <p><LocalizedMessage message={message("player.finishRecovery")} /></p>
-          <button className={UTILITY_CONTROL} type="button" onClick={() => void retry()}>
+          <button className={UTILITY_CONTROL} type="button" onClick={(event) => { gateInvoker.current = event.currentTarget; void retry(); }}>
             <LocalizedMessage message={message("player.retryFinish")} />
           </button>
         </div>

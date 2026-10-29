@@ -103,11 +103,11 @@ export function UnifiedPlayerScreen() {
 
   return (
     <section ref={playerRootRef} data-testid="guest-flow-player" className="pic-player-screen">
-      <TherapeuticFrame
+      <TherapeuticFrame reserveActions={false}
         title={message("player.title").text}
         stageLabel={message("player.guidance").text}
         utilityTrigger={(
-          <TherapeuticSheet
+          <TherapeuticSheet closeDisabled={busy}
             title={message(confirmation ? "reset.confirm" : "utilities.playerTitle").text}
             description={message(showUtilities ? "utilities.playerDescription" : "player.languageDescription").text}
             triggerLabel={message("utilities.openPlayer").text}

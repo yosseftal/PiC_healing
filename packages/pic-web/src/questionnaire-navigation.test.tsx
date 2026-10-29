@@ -11,6 +11,13 @@ afterEach(() => {
   cleanup(); vi.restoreAllMocks(); resetGuestFlowFactsForTest(); localStorage.clear(); sessionStorage.clear();
 });
 
+async function continueInquiry() {
+  const choice = await screen.findByRole("button", { name: /^(Yes|Continue)$/ });
+  if (choice.getAttribute("aria-label") === "Continue") { fireEvent.click(choice); return; }
+  fireEvent.click(await screen.findByRole("button", { name: "Open utilities" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+}
+
 it("ignores an old Back handler after confirmed reset", async () => {
   let oldBack!: () => unknown;
   function Capture() {
@@ -99,7 +106,7 @@ it("revisits advisory, joint, summary and selection without rewriting an unchang
   fireEvent.click(await screen.findByRole("button", { name: "Back" }));
   await screen.findByTestId("muscle-test-yes");
   expect(await compositionRoot.groupEngineActions.getGroup(id)).toEqual(answered);
-  fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+  await continueInquiry();
   await screen.findByTestId("split-advisory");
   view.unmount(); await mount();
   await screen.findByTestId("split-advisory");
@@ -112,9 +119,9 @@ it("revisits advisory, joint, summary and selection without rewriting an unchang
   await screen.findByTestId("confirm-group-summary");
   fireEvent.click(await screen.findByRole("button", { name: "Back" }));
   await screen.findByTestId("muscle-test-yes");
-  fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+  await continueInquiry();
   await screen.findByTestId("split-advisory");
-  fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+  await continueInquiry();
   await screen.findByTestId("confirm-group-summary");
   expect(await compositionRoot.groupEngineActions.getGroup(id)).toEqual(finalized);
 });
@@ -164,8 +171,7 @@ it("returns from preparation to the dismissed advisory and exact invoking contro
   expect(screen.queryByTestId("split-advisory")).toBeNull();
   await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("finalize-anyway")));
   fireEvent.click(await screen.findByRole("button", { name: "Back" }));
-  await screen.findByRole("button", { name: "Continue" });
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await continueInquiry();
   await screen.findByRole("button", { name: "Finalize anyway" });
   expect(screen.queryByTestId("split-advisory")).toBeNull();
 });
@@ -226,7 +232,9 @@ it("does not apply the old No Continue while a replacement Yes is settling", asy
   await mount(); await completeTopic(); fireEvent.click(await screen.findByTestId("muscle-test-no"));
   await screen.findByRole("button", { name: "Dismiss" });
   fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open utilities" }));
   const oldContinue = await screen.findByRole("button", { name: "Continue" });
+  fireEvent.click(screen.getByRole("button", { name: "Close utilities" }));
   const provider = compositionRoot.repositoryPort.getProvider();
   const save = provider.saveGroup.bind(provider);
   let release!: () => void;

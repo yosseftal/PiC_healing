@@ -1,3 +1,4 @@
+import { FrameNavigation } from "../action-layout/FrameActions";
 import { useAuthenticatedDraft } from "../session-engine-context";
 import { Menu } from "lucide-react";
 import { type ReactNode } from "react";
@@ -21,11 +22,13 @@ export type TherapeuticScreenFrameProps = TherapeuticFrameProps & {
   questionnaireLocation?: QuestionnaireLocation;
   questionnaireContinue?: () => void;
   questionnaireBack?: () => void;
+  navigationLabel?: string;
 };
 
 /** One viewport plus sovereign utilities. Reset is explicitly enabled only by integrated screens. */
 export function TherapeuticScreenFrame({
-  utilities, allowInquiryReset = false, questionnaireLocation, questionnaireContinue, questionnaireBack, ...frameProps
+  utilities, allowInquiryReset = false, questionnaireLocation, questionnaireContinue, questionnaireBack,
+  navigationLabel, ...frameProps
 }: TherapeuticScreenFrameProps) {
   const { message } = useLocale();
   const draft = useAuthenticatedDraft();
@@ -36,20 +39,17 @@ export function TherapeuticScreenFrame({
   return (
     <TherapeuticFrame
       {...frameProps}
-      navigation={questionnaireLocation ? <div className="flex flex-wrap gap-2"><button className={UTILITY_CONTROL} type="button"
+      navigation={questionnaireLocation ? <FrameNavigation type="button"
         data-testid="questionnaire-back" disabled={navigation.state.waiting || busy || confirmation}
         onClick={() => questionnaireBack ? questionnaireBack() : void navigation.actions.back(questionnaireLocation)}>
-        {message("navigation.back").text}</button>
-        {questionnaireContinue ? <button className={UTILITY_CONTROL} type="button"
-          disabled={navigation.state.waiting || busy || confirmation} onClick={questionnaireContinue}>
-          {message("navigation.continue").text}</button> : null}</div> : null}
+        {navigationLabel ?? message("navigation.back").text}</FrameNavigation> : frameProps.navigation}
       quietStatus={<>{frameProps.quietStatus}{draft && draft.phase !== "anchored" ?
         <span role="status">{message("draft.unsaved").text}</span> : null}
         {questionnaireLocation && (navigation.state.waiting || navigation.state.recovery) ?
           <span role="status">{message(navigation.state.waiting ? "navigation.waiting" : "navigation.recovery").text}</span>
           : null}</>}
       utilityTrigger={(
-        <TherapeuticSheet
+        <TherapeuticSheet closeDisabled={busy}
           open={open}
           onOpenAutoFocus={() => {
             if (!confirmation) return false;
@@ -72,6 +72,10 @@ export function TherapeuticScreenFrame({
             <InquiryResetControls controls={controls} />
             {confirmation ? null : <>
               <LanguageSelector />
+              {questionnaireContinue ? <button className={UTILITY_CONTROL} type="button"
+                disabled={navigation.state.waiting || busy || confirmation}
+                onClick={() => { setOpen(false); questionnaireContinue(); }}>
+                {message("navigation.continue").text}</button> : null}
               {questionnaireLocation ? <EducationGuideEntry location={questionnaireLocation}
                 disabled={busy || confirmation} onOpened={() => setOpen(false)} /> : null}
               {questionnaireLocation && questionnaireLocation !== "preparation" ?

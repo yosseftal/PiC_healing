@@ -1,3 +1,4 @@
+import "./frame-actions.css";
 import {
   useLayoutEffect,
   useRef,
@@ -20,7 +21,7 @@ interface ActionDescriptorBase {
 export interface ButtonActionDescriptor extends ActionDescriptorBase {
   kind: "button";
   testId?: string;
-  onAction: () => void;
+  onAction: (event: ReactMouseEvent<HTMLButtonElement>) => void;
   pressed?: boolean;
 }
 
@@ -75,12 +76,6 @@ const INTERACTIVE_SELECTOR = [
   "a[href]",
 ].join(",");
 const PROHIBITED_RECOVERY_LANGUAGE = /\b(?:failed|error|invalid)\b/i;
-
-const actionIntentClasses: Readonly<Record<ActionIntent, string>> = {
-  primary: "border-pic-sage-700 bg-pic-sage-700 text-white",
-  secondary: "border-pic-line bg-pic-surface text-pic-ink",
-  quiet: "border-transparent bg-transparent text-pic-quiet underline decoration-pic-line",
-};
 
 const bannerIntentClasses: Readonly<Record<BannerIntent, string>> = {
   neutral: "border-pic-line bg-pic-surface",
@@ -143,14 +138,9 @@ export function AuthoredMarkdown({ children }: { children: ReactNode }) {
   return <div data-pic-authored-markdown>{children}</div>;
 }
 
-function ActionControl({ action, selectedLabel }: { action: ActionDescriptor; selectedLabel: string }) {
-  const sharedClassName = [
-    "inline-flex w-full min-w-0 items-center justify-center gap-2 rounded-[var(--radius-pic-button)] border px-4 py-2",
-    "font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2",
-    "focus-visible:outline-pic-focus disabled:cursor-not-allowed disabled:border-dashed",
-    actionIntentClasses[action.intent],
-  ].join(" ");
-  const stateIndicator = action.disabled ? "Unavailable" : action.kind === "button" && action.pressed ? selectedLabel : null;
+export function ActionControl({ action, selectedLabel }: { action: ActionDescriptor; selectedLabel: string }) {
+  const sharedClassName = "pic-frame-action";
+  const stateIndicator = action.kind === "button" && action.pressed ? selectedLabel : null;
 
   if (action.kind === "link") {
     const handleClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
@@ -164,12 +154,12 @@ function ActionControl({ action, selectedLabel }: { action: ActionDescriptor; se
         aria-label={action.accessibleLabel ?? action.label}
         aria-disabled={action.disabled || undefined}
         tabIndex={action.disabled ? -1 : undefined}
+        data-intent={action.intent}
         className={`${sharedClassName} ${action.disabled ? "cursor-not-allowed border-dashed" : ""}`}
-        style={{ minBlockSize: "var(--size-pic-touch)" }}
         onClick={handleClick}
       >
         <span>{action.label}</span>
-        {stateIndicator === null ? null : <span aria-hidden="true">{stateIndicator}</span>}
+        {stateIndicator === null ? null : <span className="sr-only" aria-hidden="true">{stateIndicator}</span>}
       </a>
     );
   }
@@ -181,8 +171,8 @@ function ActionControl({ action, selectedLabel }: { action: ActionDescriptor; se
       aria-label={action.accessibleLabel ?? action.label}
       aria-pressed={action.pressed}
       disabled={action.disabled}
+      data-intent={action.intent}
       className={sharedClassName}
-      style={{ minBlockSize: "var(--size-pic-touch)" }}
       onClick={action.onAction}
     >
       <span>{action.label}</span>

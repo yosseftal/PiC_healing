@@ -1,3 +1,5 @@
+import { isRestorableFocusTarget, useGateFocus } from "./gate-focus-context";
+import { OverlayClose, OverlayHeader } from "./action-layout/FrameActions";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { UTILITY_CONTROL } from "./control-affordance";
@@ -46,6 +48,9 @@ export function PersistenceGateModal() {
   const submittingRef = useRef(false);
   const [reauthSubmitting, setReauthSubmitting] = useState(false);
   const reauthSubmittingRef = useRef(false);
+  const gateInvoker = useGateFocus();
+  const invokerScope = useRef(gateInvoker);
+  const invokerRef = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (verification !== null) setMode("login"); }, [verification]);
   useEffect(() => { setDismissed(false); }, [state, recovery, identity, draft]);
@@ -104,26 +109,40 @@ export function PersistenceGateModal() {
     <Dialog.Overlay className="fixed inset-0 z-50 bg-pic-ink/30" data-testid="persistence-gate-overlay" />
     <Dialog.Content asChild aria-describedby="persistence-gate-description" onOpenAutoFocus={(event) => {
       event.preventDefault();
+      invokerScope.current = gateInvoker;
+      if (gateInvoker.current?.isConnected) {
+        invokerRef.current = gateInvoker.current;
+      } else if (document.activeElement instanceof HTMLElement && !dialogRef.current?.contains(document.activeElement)) {
+        invokerRef.current = document.activeElement;
+      }
+      gateInvoker.current = null;
       (controls.keepRef.current ?? dialogRef.current)?.focus();
     }} onCloseAutoFocus={(event) => {
       event.preventDefault();
-      const target = document.querySelector<HTMLElement>('[data-testid="finish-button"]') ??
-        document.querySelector<HTMLElement>('[data-testid="guest-flow-player"] header button');
+      const target = [invokerScope.current === gateInvoker ? invokerRef.current : null,
+        document.querySelector<HTMLElement>('[data-testid="finish-button"]'),
+        document.querySelector<HTMLElement>('[data-testid="guest-flow-player"] header button'),
+      ].find(isRestorableFocusTarget);
       target?.focus();
     }}>
     <dialog open ref={dialogRef} aria-labelledby="persistence-gate-title" tabIndex={-1} lang={locale} dir={direction}
       aria-busy={busy || pending}
       className={[
-        "fixed inset-0 z-50 m-auto grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[28rem]",
-        "gap-3 overflow-y-auto rounded-pic-card border border-pic-quiet bg-pic-surface p-6 shadow-pic-sheet",
+        "pic-persistence-gate fixed inset-0 z-50 m-auto grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[28rem]",
+        "grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-pic-card border border-pic-quiet bg-pic-surface shadow-pic-sheet",
       ].join(" ")}
     >
+      <OverlayHeader close={<Dialog.Close asChild>
+        <OverlayClose aria-label={message("gate.close").text} disabled={busy || pending} />
+      </Dialog.Close>}>
       <Dialog.Title asChild>
         <h2 className="text-pic-heading font-pic-heading leading-pic-heading" id="persistence-gate-title">
           {message(confirmation ? "reset.confirm" : reauth ? "gate.reauthTitle" :
             retained ? "draft.retainedTitle" : "gate.title").text}
         </h2>
       </Dialog.Title>
+      </OverlayHeader>
+      <div className="grid min-h-0 gap-3 overflow-y-auto overscroll-contain p-6" data-testid="persistence-gate-body">
       <Dialog.Description asChild>
         <p id="persistence-gate-description">{message(uncertain ? "gate.uncertain" : reauth ? "gate.reauthBody" :
           retained ? "draft.retainedBody" : "gate.body").text}</p>
@@ -200,6 +219,7 @@ export function PersistenceGateModal() {
         </button>
       ) : null}
       </>}
+      </div>
     </dialog>
     </Dialog.Content>
     </Dialog.Portal>

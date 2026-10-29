@@ -179,6 +179,75 @@ describe("PersistenceGateModal", () => {
     expect(screen.getByRole("button", { name: "המשך ללא שמירה" })).toBeTruthy();
   });
 
+  it("closes the gate without resetting or anchoring the retained work", async () => {
+    const modules = await loadFreshModules();
+    await openGateWithGuestSession(modules.compositionRoot);
+    const before = await modules.compositionRoot.promotePathActions.assembleGuestSnapshotForPendingGate();
+    renderModal(modules.PersistenceGateModal, modules.SessionEngineProvider, modules.LocaleProvider);
+    fireEvent.click(screen.getByRole("button", { name: "Close and return to session" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await modules.compositionRoot.promotePathActions.assembleGuestSnapshotForPendingGate()).toEqual(before);
+    expect(modules.compositionRoot.sessionEngineStore.getSnapshot().gateTriggered).toBe(true);
+  });
+
+  it("returns focus after Close or Escape without changing the pending work", async () => {
+    const modules = await loadFreshModules();
+    const { compositionRoot, LocaleProvider, SessionEngineProvider, PersistenceGateModal } = modules;
+    const group = buildFinalizedGroup();
+    const session = buildPlayerSession(group.id);
+    await compositionRoot.repositoryPort.saveGroup(group);
+    await compositionRoot.repositoryPort.savePlayerSession(session);
+    render(<LocaleProvider><SessionEngineProvider>
+      <button type="button" onClick={() => void compositionRoot.sessionEngineActions.onFinishRequested(session.id, "finish")}>
+        Finish inquiry</button><PersistenceGateModal />
+    </SessionEngineProvider></LocaleProvider>);
+    const invoker = screen.getByRole("button", { name: "Finish inquiry" });
+    invoker.focus();
+    fireEvent.click(invoker);
+    await screen.findByRole("dialog");
+    const snapshot = await compositionRoot.promotePathActions.assembleGuestSnapshotForPendingGate();
+    fireEvent.click(screen.getByRole("button", { name: "Close and return to session" }));
+    await vi.waitFor(() => expect(document.activeElement).toBe(invoker));
+    expect(await compositionRoot.promotePathActions.assembleGuestSnapshotForPendingGate()).toEqual(snapshot);
+    fireEvent.click(invoker);
+    const gate = await screen.findByRole("dialog");
+    fireEvent.keyDown(gate, { key: "Escape" });
+    await vi.waitFor(() => expect(document.activeElement).toBe(invoker));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await compositionRoot.promotePathActions.assembleGuestSnapshotForPendingGate()).toEqual(snapshot);
+  });
+
+  it("returns to the actual Finish invoker when focus moves while the Gate request settles", async () => {
+    const modules = await loadFreshModules();
+    const { compositionRoot, PersistenceGateModal } = modules;
+    const { AppProviders } = await import("./app-providers");
+    const { TerminalNemarUnit } = await import("./TerminalNemarUnit");
+    const group = buildFinalizedGroup();
+    const session = buildPlayerSession(group.id);
+    await compositionRoot.repositoryPort.saveGroup(group);
+    await compositionRoot.repositoryPort.savePlayerSession(session);
+    const provider = compositionRoot.repositoryPort.getProvider();
+    const persist = provider.saveGuestSessionGate.bind(provider);
+    let release!: () => void;
+    const paused = new Promise<void>((resolve) => { release = resolve; });
+    const write = vi.spyOn(provider, "saveGuestSessionGate").mockImplementationOnce(async (gate) => {
+      await paused;
+      await persist(gate);
+    });
+    render(<AppProviders><TerminalNemarUnit sessionId={session.id} response="yes" /><PersistenceGateModal /></AppProviders>);
+    const finish = screen.getByTestId("finish-button");
+    finish.focus();
+    fireEvent.click(finish);
+    await vi.waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+    screen.getByRole("heading", { level: 2 }).focus();
+    await act(async () => { release(); });
+    await screen.findByRole("dialog");
+    const pending = await compositionRoot.promotePathActions.assembleGuestSnapshotForPendingGate();
+    fireEvent.click(screen.getByRole("button", { name: "Close and return to session" }));
+    await vi.waitFor(() => expect(document.activeElement).toBe(finish));
+    expect(await compositionRoot.promotePathActions.assembleGuestSnapshotForPendingGate()).toEqual(pending);
+  });
+
   it("renders nothing when gateTriggered is false", async () => {
     const { PersistenceGateModal, SessionEngineProvider, LocaleProvider } = await loadFreshModules();
     const { container } = renderModal(PersistenceGateModal, SessionEngineProvider, LocaleProvider);
@@ -320,8 +389,12 @@ describe("PersistenceGateModal", () => {
     choose("he");
     expect(screen.getByRole("dialog", { name: "שמירת הסשן שלך" })).toBe(gate);
     gate.focus();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button")).toHaveProperty("disabled", true);
     expect(document.activeElement).toBe(gate);
+    fireEvent.click(screen.getByRole("button"));
+    fireEvent.keyDown(gate, { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBe(gate);
     expect(signIn).toHaveBeenCalledTimes(1);
     expect(discard).not.toHaveBeenCalled();
     expect(finish).not.toHaveBeenCalled();
@@ -363,7 +436,8 @@ describe("PersistenceGateModal", () => {
     expect(screen.getByRole("dialog", { name: "שמירת הסשן שלך" })).toBe(gate);
     expect(document.activeElement).toBe(gate);
     expect(screen.getByText("הסשן שלך נשמר…")).toBeTruthy();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button")).toHaveProperty("disabled", true);
     await act(async () => { await Promise.resolve(); });
     expect(compositionRoot.sessionEngineStore.getSnapshot().promotionStatus).toBe("pending");
     expect(await compositionRoot.promotePathActions.assembleGuestSnapshotForPendingGate())

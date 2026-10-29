@@ -103,9 +103,112 @@ through the main application seam. A passing snapshot alone does not prove keybo
 
 ## Resolution
 
-**Implementation:** Not started.
-**Evidence:** None from this documentation-generation turn.
-**AC evidence:** Record each AC ID with its test/manual result and command.
-**Decisions and deviations:** Record final behavior and any authorized scope deviation.
-**Remaining verification:** Record every unresolved environment, remote or manual gate.
+**Independent review:** The orchestrator reported both Spec and Standards clear on the shared frame/action diff and on the
+  bounded synchronous-invoker context/caller/provider/scope follow-up. Integration remains the orchestrator's responsibility.
 
+**Implementation:** Implemented in the isolated R04 checkout from `ee1f9fd81deb8a4910cde2b3665aac6b50e70fe5`.
+Local implementation is ready for orchestrator review/integration; this does not certify remote integration or product readiness.
+
+The shared `FrameAction`, `FrameNavigation`, `OverlayClose` and `OverlayHeader` contract owns variants and 48px icon controls.
+`TherapeuticFrame` reserves Back and two footer slots even when absent, independently of content width.
+The shared 40rem breakpoint uses compact secondary-above-primary rows and wide logical secondary/primary columns.
+Slots reserve `max(64px, 4rem)` label capacity; text scale grows them consistently. Disabled/selected feedback adds no visible suffix.
+Welcome, guide Return, preparation, Listing/Priority/Rating, joint/advisory, summary/re-rating, picker and completion/recovery adopt
+that contract. Player retains its Navigation Tree and Finish/Finish Anyway placement; it opts out of workflow footer reservation.
+
+The existing no-write Continue shortcut for an already answered joint question moves into utilities, preserving main Yes/No
+and the two-choice limit. Advisory Continue stays in the primary footer. The exact aggregate/timestamp/write assertions remain.
+The Gate and utilities share a header Close. Gate content scrolls beneath it; Close/Escape preserve work and busy/reset guards.
+Finish, Finish Anyway and retry capture their actual invoking element synchronously before awaiting. A UI-only context
+  scopes the capture by owner and inquiry generation; it imports no Session/engine module and is invalidated when scope changes.
+  Gate consumption retains a transiently disabled invoker, validating at Close. General re-auth/recovery entry retains its fallback.
+  Focus returns to a valid connected invoker or the existing Finish/Player-header fallback, excluding body/html, disabled,
+hidden/inert and disconnected targets. Close never invokes Continue without saving.
+
+**AC evidence (local):**
+
+| AC | Evidence |
+| --- | --- |
+| AC-01 | Shared frame slots/variants exercised by `uniform-actions-coverage.browser.test.ts` and the adopted journey. |
+| AC-02 | Empty Back reserves a non-focusable slot; guide/preparation Return uses the same 48px header slot. |
+| AC-03 | Four actual bilingual compact/wide journeys compare primary bounds within 1 CSS pixel across phases and screens. |
+| AC-04 | Compact row and wide RTL/LTR column assertions cover zero, one and two actions, with the absent slot reserved. |
+| AC-05 | Browser hit-area and matched Back/Close assertions require at least 48x48 pixels. |
+| AC-06 | Hebrew/English at 320x568 and 1280x720, long labels and 100/200% root text scale fit without overflow. |
+| AC-07 | Enabled, disabled, pending, hover and keyboard focus keep slot bounds; selected/disabled labels do not resize. |
+| AC-08 | Actual No -> advisory -> dismiss -> finalize and existing no-write revisit regressions retain their meanings. |
+| AC-09 | Actual journey covers welcome/guide/preparation/questionnaire/summary/re-rating/picker; mounted completion/recovery |
+| | fixtures compare matching slots in both languages/sizes; Player browser regressions preserve its separate contract. |
+| AC-10 | Four actual Player -> Terminal Yes -> Finish Gate keyboard journeys verify Close/Escape, snapshot equality, |
+| | modal Tab containment and restored invoker; mounted Gate and existing Sheet tests cover the public provider seams. |
+| AC-11 | Eight Gate pending/recovery/reset browser cases and mounted Gate/Player reset regressions retain guards. |
+| AC-12 | Frame/Sheet tests verify viewport/document containment, internal card/table scrolling, RTL and reduced/ordinary motion. |
+| AC-13 | Existing Unified Player terminal/Navigation Tree/sovereign Finish tests pass; no Player Back/Next is introduced. |
+
+**Final local evidence:**
+
+- Strict local mounted suite: **49 files, 492 passed, 5 filtered/skipped** (497 collected), 99.68s.
+- Final browser gate: **8 repeated dismissal cases passed** (21.1s); **28/28 passed (1.4m)** affected safety/journey cases.
+  The preceding 78-case run had 76 passed/2 focus failures; geometry remained unchanged by the final invoker-only fix.
+- Typecheck and ESLint pass; dependency cruiser reports **812 modules, 1918 dependencies, zero violations**.
+- `git diff --check` and the changed/new test/fixture 130-character line check pass.
+- Final commands and recoverable outputs are under the ignored `.scratch/r04-evidence/` inside this isolated checkout:
+  `commands.json`, `final-local-unit.log`, `final-browser-before-focus-diagnosis.log`,
+  `invoker-red.log`, `invoker-green.log`, `final-invoker-repeat.log`, `final-focus-regressions.log` and retry logs.
+- Browser screenshots/traces live in `packages/pic-web/node_modules/.cache/r04-final-frozen-browser/`,
+  `r04-final-invoker-repeat/` and `r04-final-focus-regressions-2/` beneath that same cache directory.
+  Screenshots support review; keyboard, storage, aggregate and geometry assertions establish behavior.
+
+Mounted command from the checkout root:
+
+```text
+node node_modules/vitest/vitest.mjs run packages/pic-web/src
+  --exclude '**/*.remote.test.*' --exclude '**/happy-path-e2e.test.tsx'
+  --testNamePattern '^(?!.*promote path remote integration)' --maxWorkers=2
+```
+
+The preceding 78-case browser command from `packages/pic-web` uses `node ../../node_modules/@playwright/test/cli.js test`,
+`--workers=1 --output=node_modules/.cache/r04-final-frozen-browser`, and these 15 files:
+`uniform-actions`, `uniform-actions-coverage`, `uniform-dismissal`, `therapeutic-frame`, `therapeutic-sheet`,
+`w13-07-education`, `questionnaire`, `questionnaire-navigation`, `summary-presentation`, `unified-player`,
+`persistence-gate`, `player-reset`, `inquiry-reset`, `production`, `w13-integrated-journeys` (all `.browser.test.ts`).
+After the invoker-only fix, the orchestrator authorized bounded revalidation rather than repeating unchanged geometry:
+`uniform-dismissal.browser.test.ts --workers=1 --repeat-each=2` (8 passes), then `persistence-gate`, `player-reset`,
+`unified-player`, `inquiry-reset`, `production` and `w13-integrated-journeys` with one worker (28 passes).
+Their fresh output paths are `node_modules/.cache/r04-final-invoker-repeat` and `r04-final-focus-regressions-2`.
+The full strict-local mounted suite then passed on the final runtime diff; no files changed during these gates.
+
+Environment: Windows, Node v24.21.0; `PLAYWRIGHT_BROWSERS_PATH=C:/Users/benda/AppData/Local/ms-playwright`.
+Auth-aware browser fixtures use `VITE_SUPABASE_URL=https://fixture.invalid` and
+`VITE_SUPABASE_ANON_KEY=fixture-public-key`; transport fixtures intercept requests. No actual `.env` or credentials are copied.
+Windows Vite cache/loopback calls used approved escalation. Shared ports 4173/4174 were coordinated with the orchestrator.
+
+**Red/green history and deviations:**
+
+- Mounted Gate first red: labelled Close absent. Browser first red: all four welcome-to-Listing geometry cases drifted
+  (over 72px compact and 307px wide). Both led to the shared implementation.
+- The first sandboxed Vitest attempt hit Windows cache `EPERM`; the escalated retry reached the actual failing test.
+- An early full local filename-only exclusion discovered five embedded remote scenarios in `promote-path.test.ts`.
+  They stopped at missing environment setup; the exact name-pattern exclusion above subsequently filtered them explicitly.
+- Early mounted runs exposed expected presentation-test migrations and load-sensitive timeouts. All domain assertions remain.
+  The final local suite above passes without changing test timeouts or global test configuration.
+- An unfrozen 20-case run had 19 passed/1 failed during a source-save Vite reload and is not certification evidence.
+- Frozen 74-case run: 63 passed/11 failed. It exposed a real body-as-invoker focus bug (fixed), plus obsolete header geometry,
+  transition-time null bounding boxes and an incorrectly capitalized English Close selector (test repairs).
+- Next frozen 78-case run: 77 passed/1 reset-cancellation focus failure. Its unchanged four-case reset retry passed.
+  A concurrent mounted run had 490 passed/1 multi-screen timeout/5 filtered; the unchanged case retry passed in 3.59s.
+  A later serial 78-case run passed 76 and exposed two recurring compact Finish-focus failures.
+- The diagnostic loop reproduced four failures out of eight and recorded Terminal NEMAR's heading as the restored control.
+  A deterministic mounted test pauses the public `saveGuestSessionGate` boundary, moves focus to that heading, then closes
+  the Gate. It failed before synchronous trigger capture and passes afterward. The final eight-case repetition passes,
+  alongside focused Gate/Terminal/Player/Sheet **41 mounted cases**. All temporary focus instrumentation was removed.
+  The first affected safety run had 26 passed/2 failures because the original-title Gate locator was already hidden during
+  reset confirmation, before discard settled. The test now waits for zero dialogs before retaining its exact storage-null
+  assertion. No reset implementation or domain assertion changed.
+  Final affected browser and full strict-local reruns are recorded above; no test timeout or global configuration was changed.
+- R04 changed only `packages/pic-web` and this ticket's Resolution. No engine, adapter, SQL, seed, dependency or lock edits.
+  R02 owns draft/removal/Undo semantics; the orchestrator must preserve both shared caller edits during integration.
+
+**Remaining verification:** Remote authentication/integration and physical/native assistive-technology QA remain unresolved.
+Existing Wave 13 practical-copy/transcript and manual-QA exceptions remain open. R05 naming/re-rating focus/read-retry work is
+outside this slice. R02/R04 caller integration, integrated verification and suite-index closure remain with the orchestrator.

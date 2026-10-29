@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { UTILITY_CONTROL } from "./control-affordance";
+import { FrameAction } from "./action-layout/FrameActions";
 import { completionMessage } from "./completion-messages";
 import type { CompletionPresentation } from "./completion-presentation";
 import { LocalizedMessage } from "./i18n/localized-message";
@@ -26,20 +26,17 @@ export function CompletionReturnScreen({ presentation }: { presentation: Complet
 
   return (
     <section data-testid="completion-return-screen">
-      <TherapeuticScreenFrame title={title.text} stageLabel={title.text} tone="confirmation" allowInquiryReset>
-        <TherapeuticContentCard aria-label={title.text}>
-          <p><LocalizedMessage message={completionMessage(locale, "body")} /></p>
-          <div className="grid gap-3" aria-busy={snapshot.busy}>
-            <button className={UTILITY_CONTROL} type="button" data-testid="completion-return-questionnaire"
+      <TherapeuticScreenFrame title={title.text} stageLabel={title.text} tone="confirmation" allowInquiryReset
+        primaryAction={<FrameAction type="button" data-testid="completion-return-questionnaire"
               disabled={disabled} onClick={returnToQuestionnaire}>
               <LocalizedMessage message={completionMessage(locale,
                 snapshot.hasCurrentGroup ? "returnToGroup" : "startQuestionnaire")} />
-            </button>
-            <button className={UTILITY_CONTROL} type="button" data-testid="completion-choose-catalog"
+            </FrameAction>} secondaryAction={<FrameAction intent="secondary" type="button" data-testid="completion-choose-catalog"
               disabled={disabled} onClick={() => void presentation.chooseAnotherTreatment()}>
               <LocalizedMessage message={completionMessage(locale, "chooseTreatment")} />
-            </button>
-          </div>
+            </FrameAction>}>
+        <TherapeuticContentCard aria-label={title.text}>
+          <p><LocalizedMessage message={completionMessage(locale, "body")} /></p>
         </TherapeuticContentCard>
       </TherapeuticScreenFrame>
     </section>

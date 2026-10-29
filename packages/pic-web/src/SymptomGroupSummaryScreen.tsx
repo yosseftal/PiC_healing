@@ -7,7 +7,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { INPUT_CONTROL, UTILITY_CONTROL } from "./control-affordance";
 import { setGuestFlowSummaryAcknowledged } from "./guest-flow-facts";
 import { useSummaryPriority, useSummaryRating } from "./group-engine-context";
-import { AtomicActionLayout } from "./action-layout/AtomicActionLayout";
+import { ActionControl, type ActionTuple } from "./action-layout/AtomicActionLayout";
 import { useLocale } from "./i18n/locale-provider";
 import { LocalizedMessage } from "./i18n/localized-message";
 import { TherapeuticContentCard } from "./therapeutic-frame/TherapeuticFrame";
@@ -82,8 +82,27 @@ export function SymptomGroupSummaryScreen({ groupId }: SymptomGroupSummaryScreen
     </li>;
   }
 
+  const footerActions: ActionTuple = activeRating ? [
+            { kind: "button", id: "rating-save", intent: "primary",
+              disabled: rating.state.busy || rating.state.unavailable || rating.state.inputIntensity === null,
+              label: summaryMessage(locale, "save").text, onAction: () => void rating.actions.save() },
+            { kind: "button", id: "rating-cancel", intent: "secondary", disabled: rating.state.busy || rating.state.saved,
+              label: summaryMessage(locale, "cancel").text, onAction: () => { rating.actions.cancel(); setView("manual"); } },
+          ] : group === null ? [] : pending !== null ? [
+            { kind: "button", id: "priority-retry", intent: "primary", disabled: busy,
+              label: message("priority.retry").text, onAction: () => void move(pending, true) },
+            { kind: "button", id: "priority-review", intent: "secondary", disabled: busy,
+              label: message("priority.review").text, onAction: () => {
+                actions.review();
+              } },
+          ] : [{ kind: "button", id: "summary-confirm", intent: "primary", disabled: busy,
+            testId: "confirm-group-summary", label: message("summary.continue").text, onAction: handleConfirm }];
   return <section data-testid="guest-flow-group-summary">
     <TherapeuticScreenFrame allowInquiryReset questionnaireLocation="group-summary"
+      primaryAction={footerActions[0] ? <ActionControl action={footerActions[0]}
+        selectedLabel={message("player.selected").text} /> : null}
+      secondaryAction={footerActions[1] ? <ActionControl action={footerActions[1]}
+        selectedLabel={message("player.selected").text} /> : null}
       title={message(activeRating ? "rating.legend" : "summary.title").text}
       stageLabel={message(activeRating ? "rating.legend" : "summary.title").text}
       utilities={activeRating ? null : <>
@@ -97,7 +116,6 @@ export function SymptomGroupSummaryScreen({ groupId }: SymptomGroupSummaryScreen
           </select>
         </label>
       </>}>
-      <div className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-4">
         <TherapeuticContentCard aria-label={message(activeRating ? "rating.legend" : "summary.title").text}>
           {activeRating ? <>
             {rating.state.name ? <h2><bdi dir="auto" lang="">{rating.state.name}</bdi></h2> : null}
@@ -134,24 +152,6 @@ export function SymptomGroupSummaryScreen({ groupId }: SymptomGroupSummaryScreen
             )} /></p>
           </>}
         </TherapeuticContentCard>
-        <AtomicActionLayout primaryContent={null} actionsLabel={message("player.availableActions").text}
-          selectedLabel={message("player.selected").text}
-          actions={activeRating ? [
-            { kind: "button", id: "rating-save", intent: "primary",
-              disabled: rating.state.busy || rating.state.unavailable || rating.state.inputIntensity === null,
-              label: summaryMessage(locale, "save").text, onAction: () => void rating.actions.save() },
-            { kind: "button", id: "rating-cancel", intent: "secondary", disabled: rating.state.busy || rating.state.saved,
-              label: summaryMessage(locale, "cancel").text, onAction: () => { rating.actions.cancel(); setView("manual"); } },
-          ] : group === null ? [] : pending !== null ? [
-            { kind: "button", id: "priority-retry", intent: "primary", disabled: busy,
-              label: message("priority.retry").text, onAction: () => void move(pending, true) },
-            { kind: "button", id: "priority-review", intent: "secondary", disabled: busy,
-              label: message("priority.review").text, onAction: () => {
-                actions.review();
-              } },
-          ] : [{ kind: "button", id: "summary-confirm", intent: "primary", disabled: busy,
-            testId: "confirm-group-summary", label: message("summary.continue").text, onAction: handleConfirm }]} />
-      </div>
     </TherapeuticScreenFrame>
   </section>;
 }
