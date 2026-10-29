@@ -3,6 +3,41 @@ import { expect, test } from "@playwright/test";
 import type { SymptomGroup } from "pic-engine";
 
 for (const locale of ["he", "en"] as const) {
+  test(`${locale} returns to Listing and corrects a blank row with keyboard focus and Undo`, async ({ page }) => {
+    await page.goto(`/tests/symptom-creation.fixture.html?locale=${locale}`);
+    await enterQuestionnaire(page, locale);
+    const he = locale === "he";
+    const name = he ? "שם הסימפטום" : "Symptom name";
+    const remove = he ? "הסרת נושא" : "Remove topic";
+    const undo = he ? "ביטול ההסרה" : "Undo removal";
+    const rows = page.getByTestId("questionnaire-row");
+    await rows.first().getByLabel(name).fill("Neck צוואר");
+    await reviewPriorities(page);
+    await confirmOrder(page);
+    await chooseInitialIntensity(rows.first(), he ? "עוצמת הפרעה / סבל" : "Interference / suffering intensity", "8");
+    await page.getByTestId("questionnaire-back").click();
+    await page.getByTestId("questionnaire-back").click();
+    await page.getByTestId("add-symptom-action").click();
+    const id = await rows.nth(1).getAttribute("data-topic-id");
+    await expect(rows.nth(1).getByLabel(name)).toBeFocused();
+    await rows.nth(1).getByRole("button", { name: remove }).focus();
+    await page.keyboard.press("Enter");
+    await expect(rows.first().getByLabel(name)).toBeFocused();
+    await page.getByRole("button", { name: undo }).focus();
+    await page.keyboard.press("Enter");
+    await expect(rows.nth(1)).toHaveAttribute("data-topic-id", id!);
+    await expect(rows.nth(1).getByLabel(name)).toBeFocused();
+    await rows.nth(1).getByRole("button", { name: remove }).click();
+    await reviewPriorities(page);
+    await confirmOrder(page);
+    await expect(rows.first().getByRole("button", { name: "8", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#root")).toHaveAttribute("data-action-calls", "0");
+    await page.getByTestId("finish-symptom-addition").click();
+    await expect(page.getByTestId("muscle-test-yes")).toBeVisible();
+  });
+}
+
+for (const locale of ["he", "en"] as const) {
   for (const retry of [false, true]) {
     test(`${locale} three phases validate, reorder and ${retry ? "retry" : "commit"} one complete untitled list`,
       async ({ page }, testInfo) => {

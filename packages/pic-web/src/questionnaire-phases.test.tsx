@@ -135,7 +135,10 @@ it("retains responses through Back and rejects a Listing handler even after retu
   const before = structuredClone(compositionRoot.questionnaire.store.getSnapshot().rows);
   const save = vi.spyOn(compositionRoot.repositoryPort.getProvider(), "saveGroup");
   await showQuestionnairePhase("listing");
-  await act(async () => { listing.add(); listing.setTitle("Old"); listing.edit(before[0]!.id, { name: "Old" }); });
+  await act(async () => {
+    listing.add(); listing.remove(before[0]!.id); listing.undo();
+    listing.setTitle("Old"); listing.edit(before[0]!.id, { name: "Old" });
+  });
   expect(compositionRoot.questionnaire.store.getSnapshot().rows).toEqual(before);
   expect(screen.getByLabelText("List name (optional)")).toHaveProperty("value", "");
   fireEvent.click(screen.getByTestId("questionnaire-back"));
@@ -156,4 +159,56 @@ it("retains responses through Back and rejects a Listing handler even after retu
   await showQuestionnairePhase("listing");
   expect(await compositionRoot.groupEngineActions.getGroup(id)).toEqual(group);
   expect(save).toHaveBeenCalledTimes(1);
+});
+
+it("removes an accidental blank topic and restores it with its original identity", async () => {
+  localStorage.setItem("pic-web.locale.v1", "en");
+  render(<AppProviders><GuestFlowRouter /></AppProviders>);
+  fireEvent.click(await screen.findByTestId("welcome-start"));
+  fireEvent.change(await screen.findByLabelText("Symptom name"), { target: { value: "Neck" } });
+  fireEvent.click(screen.getByTestId("add-symptom-action"));
+  const before = structuredClone(compositionRoot.questionnaire.store.getSnapshot().rows);
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove topic" })[1]!);
+  expect(compositionRoot.questionnaire.store.getSnapshot().rows).toEqual([before[0]]);
+  fireEvent.click(screen.getByRole("button", { name: "Undo removal" }));
+  expect(compositionRoot.questionnaire.store.getSnapshot().rows).toEqual(before);
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove topic" })[1]!);
+  fireEvent.click(screen.getByRole("button", { name: "Review priorities" }));
+  await screen.findByRole("button", { name: "Confirm order" });
+});
+
+it("keeps an empty list recoverable and focuses Add after removing its last topic", async () => {
+  localStorage.setItem("pic-web.locale.v1", "en");
+  render(<AppProviders><GuestFlowRouter /></AppProviders>);
+  fireEvent.click(await screen.findByTestId("welcome-start"));
+  fireEvent.change(await screen.findByLabelText("List name (optional)"), { target: { value: "Retained title" } });
+  fireEvent.click(screen.getByRole("button", { name: "Remove topic" }));
+  expect(screen.getByTestId("add-symptom-action")).toBe(document.activeElement);
+  expect(screen.getByText("Add at least one topic to continue.")).toBeTruthy();
+  expect(compositionRoot.questionnaire.store.getSnapshot().storageUnavailable).toBe(false);
+  expect(JSON.parse(sessionStorage.getItem("pic-web.questionnaire.v1")!).fields.rows).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "Undo removal" }));
+  expect(document.activeElement).toBe(screen.getByLabelText("Symptom name"));
+});
+
+it("restores the selected duplicate by ID, values and position after returning from Rating", async () => {
+  localStorage.setItem("pic-web.locale.v1", "en");
+  const save = vi.spyOn(compositionRoot.repositoryPort.getProvider(), "saveGroup");
+  render(<AppProviders><GuestFlowRouter /></AppProviders>);
+  fireEvent.click(await screen.findByTestId("welcome-start"));
+  await screen.findByLabelText("Symptom name");
+  await fillQuestionnaireTopic(0, "Neck", "3");
+  await showQuestionnairePhase("listing");
+  fireEvent.click(screen.getByTestId("add-symptom-action"));
+  await fillQuestionnaireTopic(1, "Neck", "8", true);
+  const before = structuredClone(compositionRoot.questionnaire.store.getSnapshot().rows);
+  await showQuestionnairePhase("listing");
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove topic" })[0]!);
+  expect(compositionRoot.questionnaire.store.getSnapshot().rows).toEqual([before[1]]);
+  fireEvent.click(screen.getByRole("button", { name: "Undo removal" }));
+  expect(compositionRoot.questionnaire.store.getSnapshot().rows).toEqual(before);
+  expect(document.activeElement).toBe(screen.getAllByLabelText("Symptom name")[0]);
+  await showQuestionnairePhase("rating");
+  expect(compositionRoot.questionnaire.store.getSnapshot().rows).toEqual(before);
+  expect(save).not.toHaveBeenCalled();
 });

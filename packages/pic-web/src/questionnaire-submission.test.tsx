@@ -348,7 +348,9 @@ it("rejects a changed membership until explicit review and a new actual answer",
   fireEvent.click(screen.getByRole("button", { name: "Open utilities" }));
   fireEvent.click(screen.getByRole("button", { name: "Review the updated list and answer again" }));
   await screen.findByTestId("symptom-add-step");
+  await waitFor(() => expect(compositionRoot.questionnaire.store.getSnapshot().busy).toBe(false));
   expect(compositionRoot.questionnaire.store.getSnapshot().answer).toBeNull();
+  expect(compositionRoot.questionnaire.store.getSnapshot().phase).toBe("priority");
   await finish(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
   await screen.findByTestId("confirm-group-summary");
   expect((await provider.getGroup(id))?.symptoms.map((row) => row.name)).toEqual(["Original", "Other device", "Pending"]);

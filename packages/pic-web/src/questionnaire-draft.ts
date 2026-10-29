@@ -69,6 +69,7 @@ export function createQuestionnaireDraft(deps: {
     state = { ...state, ...fields, owner, readOnly: owner !== null || fields.attempted || fields.revising };
   } else if (deps.initial?.owner) state = { ...state, owner: deps.initial.owner, readOnly: true };
   let revision = 0;
+  let removed: { row: TopicDraft; index: number } | null = null;
   let retry: (() => Promise<void>) | null = null;
   let retryMutation = false;
   let revisionIdentity: (() => void) | null = null;
@@ -82,6 +83,7 @@ export function createQuestionnaireDraft(deps: {
   }
   function reset() {
     revision += 1;
+    removed = null;
     retry = null;
     retryMutation = false;
     revisionIdentity = null;
@@ -187,7 +189,8 @@ export function createQuestionnaireDraft(deps: {
         const canonicalRows = new Map(group.symptoms.map((row) => [row.id, row]));
         const rows = sameMembership ? state.rows.map((row) => canonicalRows.get(row.id) ?? row) :
           [...group.symptoms, ...additions.filter((row) => !canonicalRows.has(row.id))];
-        update({ existing: group, rows, recovery: false, conflict: false,
+        update({ existing: group, rows, recovery: false, writeRecovery: false, conflict: false,
+          phase: sameMembership ? state.phase : "priority", phaseRevision: state.phaseRevision + 1,
           answer: additions.length === 0 ? existingAnswer(group) : null, reviewing: false });
         deps.editExisting();
         return true;
@@ -203,6 +206,7 @@ export function createQuestionnaireDraft(deps: {
       const check = deps.captureAccess();
       if (!await deps.settlePhase("forward") || !editable() || epoch !== state.phaseRevision) return false;
       try { check(); } catch { return false; }
+      removed = null;
       update({ phase: state.phase === "listing" ? "priority" : "rating",
         phaseRevision: state.phaseRevision + 1, invalid: false });
       deps.phaseChanged("forward");
@@ -229,7 +233,26 @@ export function createQuestionnaireDraft(deps: {
     add() {
       if (!editable() || state.phase !== "listing") return null;
       const row = blankTopic();
+      removed = null;
       update({ rows: [...state.rows, row], answer: null });
+      return row.id;
+    },
+    remove(id: string) {
+      if (!editable() || state.phase !== "listing" || state.existing?.symptoms.some((row) => row.id === id)) return null;
+      const index = state.rows.findIndex((row) => row.id === id);
+      if (index < 0) return null;
+      removed = { row: state.rows[index]!, index };
+      const rows = state.rows.filter((row) => row.id !== id);
+      update({ rows, answer: null, invalid: rows.length === 0 });
+      return rows[Math.min(index, rows.length - 1)]?.id ?? null;
+    },
+    undo() {
+      if (!editable() || state.phase !== "listing" || removed === null) return null;
+      const { row, index } = removed;
+      removed = null;
+      const rows = [...state.rows];
+      rows.splice(index, 0, row);
+      update({ rows, answer: null, invalid: false });
       return row.id;
     },
     move(id: string, offset: -1 | 1) {
@@ -325,6 +348,8 @@ export function createQuestionnaireDraft(deps: {
         setTitle: (title: string) => { if (inPhase()) actions.setTitle(title); },
         edit: (id: string, patch: Partial<Omit<TopicDraft, "id">>) => { if (inPhase()) actions.edit(id, patch); },
         add: () => inPhase() ? actions.add() : null,
+        remove: (id: string) => inPhase() ? actions.remove(id) : null,
+        undo: () => inPhase() ? actions.undo() : null,
         move: (id: string, offset: -1 | 1) => { if (inPhase()) actions.move(id, offset); },
         load: () => current() ? actions.load() : Promise.resolve(false),
         loadAnswer: () => current() ? actions.loadAnswer() : Promise.resolve(),

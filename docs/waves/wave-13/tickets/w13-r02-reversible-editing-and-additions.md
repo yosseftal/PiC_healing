@@ -106,9 +106,47 @@ through the main application seam. A passing snapshot alone does not prove keybo
 
 ## Resolution
 
-**Implementation:** Not started.
-**Evidence:** None from this documentation-generation turn.
-**AC evidence:** Record each AC ID with its test/manual result and command.
-**Decisions and deviations:** Record final behavior and any authorized scope deviation.
-**Remaining verification:** Record every unresolved environment, remote or manual gate.
+**Implementation:** Draft for independent review. Listing now removes only uncommitted IDs and immediately restores the
+same row and position on Undo. Focus follows the adjacent or restored row, or Add. A membership conflict introducing a
+different membership returns to Priority and clears the stale write-recovery flag after explicit review. The v1 web
+envelope accepts an empty row array so removing the last row retains a truthful recoverable draft; R03 still owns v2.
+
+**AC evidence:**
+
+- AC-01: phase suite retains exact rows through Back; bilingual Chromium checks retained rating and zero writes before submit.
+- AC-02: phase suite rejects captured out-of-phase/stale Add; summary edit and addition are covered by submission journeys.
+- AC-03–04: mounted blank and duplicate-name correction tests check removal by ID and exact restored position and values.
+- AC-05: mounted last-row test checks Add focus, minimum explanation and empty v1 storage.
+- AC-06: mounted and Hebrew/English Chromium correction tests check adjacent, restored and added input focus.
+- AC-07: phase traversal requires Priority after Listing membership changes; changed-membership conflict test confirms Priority.
+- AC-08: phase/submission suites retain rating values through reordering and preserve committed joint answers on pure reorder.
+- AC-09: submission historical-zero test checks immutable committed row and hidden dimensions.
+- AC-10: submission and bilingual Guest browser journeys require a fresh actual answer after addition.
+- AC-11: submission suite checks frozen failed/lost responses, conflict review and retry without duplicate additions.
+- AC-12: submission suite covers fresh No advisory and pure reorder without a new answer.
+- AC-13: existing local help/locale and owner/generation suites contribute evidence; integrated review remains pending.
+
+These references do not claim independent review or downstream gates have passed.
+
+**Local verification:** The three targeted suites initially passed 45 tests; after the conflict change a test exposed a
+real stale recovery flag, fixed and individually rerun green. A new duplicate test initially raced the welcome transition,
+then passed after waiting for the input. Final targeted suites passed 46 tests, and the phase suite passed 10 after
+adding stale removal and Undo assertions. The local suite with remote describe excluded passed 49 files, 491 tests,
+5 skipped. The first full command also included the embedded remote `promote path remote integration` describe and failed
+its missing-configuration check; no remote credentials or network were used. Chromium correction tests passed 2/2 in
+Hebrew and English; the first launch from the repository root failed because browser setup requires the web package cwd.
+Six membership and durable-priority Chromium cases passed using synthetic public configuration and intercepted transport,
+including frozen retry payloads, membership counts, preserved history and one Finish effect. An initial run without that
+configuration passed two Guest cases and failed four at the sign-in gate. Typecheck, lint and dependency checks passed
+on the final implementation.
+
+**Commands:** `node node_modules/vitest/vitest.mjs run packages/pic-web/src --exclude "**/*.remote.test.*"
+--exclude "**/happy-path-e2e.test.tsx" -t "^(?!.*promote path remote integration)" --maxWorkers=2`; targeted Vitest
+files `questionnaire-phases`, `questionnaire-submission`, `questionnaire-reload`; Playwright from `packages/pic-web`
+using installed browsers and fresh ignored output; `npm run typecheck`, `npm run lint`, `npm run depcruise --workspaces
+--if-present`. Windows Vite cache rename required elevated local execution.
+
+**Remaining verification:** Root performs independent review and convergence with R04 footer/messages. Integrated coverage,
+remote authentication/integration,
+physical/native QA and existing practical-guide exception remain unresolved; this draft does not close the ticket.
 

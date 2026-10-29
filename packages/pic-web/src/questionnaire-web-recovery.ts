@@ -38,7 +38,7 @@ function valid(value: unknown): value is QuestionnaireWebRecovery {
   const fields = value.fields;
   if (!record(fields) || !shortText(fields.title) || typeof fields.revising !== "boolean" ||
     typeof fields.attempted !== "boolean" || !Array.isArray(fields.rows) ||
-    fields.rows.length === 0 || fields.rows.length > 200) return false;
+    fields.rows.length > 200) return false;
   if (value.groupId === null && fields.revising ||
     value.groupId !== null && !fields.revising && !fields.attempted) return false;
   const ids = new Set();

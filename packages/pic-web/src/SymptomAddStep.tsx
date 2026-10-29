@@ -20,10 +20,17 @@ export function SymptomAddStep(): ReactNode {
   const names = useRef(new Map<string, HTMLInputElement>());
   const topicRows = useRef(new Map<string, HTMLFieldSetElement>());
   const form = useRef<HTMLFormElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const [canUndo, setCanUndo] = useState(false);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [moveFocus, setMoveFocus] = useState<{ id: string; offset: -1 | 1 } | null>(null);
+  useEffect(() => { if (state.phase !== "listing") setCanUndo(false); }, [state.phase]);
   useEffect(() => {
-    if (focusId !== null) { names.current.get(focusId)?.focus(); setFocusId(null); }
+    if (focusId !== null) {
+      const target = names.current.get(focusId) ?? topicRows.current.get(focusId);
+      (target ?? addButton.current)?.focus();
+      setFocusId(null);
+    }
   }, [focusId, state.rows]);
   useEffect(() => {
     if (moveFocus === null) return;
@@ -37,6 +44,7 @@ export function SymptomAddStep(): ReactNode {
   const locked = state.busy || state.recovery || navigation.state.waiting || activeGroupId !== null && !state.revising;
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setCanUndo(false);
     setFocusId(actions.add());
   }
   async function finish() {
@@ -85,7 +93,7 @@ export function SymptomAddStep(): ReactNode {
               {state.rows.map((row, index) => {
                 const existing = state.existing?.symptoms.some((old) => old.id === row.id) === true;
                 const label = row.polarity === "negative" ? "initial.negativeIntensity" : "initial.positiveIntensity";
-                return <fieldset className="pic-questionnaire-row"
+                return <fieldset className="pic-questionnaire-row" tabIndex={-1}
                   data-testid={existing ? "questionnaire-existing-row" : "questionnaire-row"} key={row.id}
                   ref={(node) => { if (node) topicRows.current.set(row.id, node); else topicRows.current.delete(row.id); }}
                   disabled={locked} data-topic-id={row.id}>
@@ -130,6 +138,12 @@ export function SymptomAddStep(): ReactNode {
                       ? "initial.negativeEndpoints" : "initial.positiveEndpoints")} />
                   </p>
                   </> : null}
+                  {state.phase === "listing" && !existing ? <button className={UTILITY_CONTROL} type="button"
+                    onClick={() => {
+                      const adjacent = actions.remove(row.id);
+                      setCanUndo(true);
+                      if (adjacent) setFocusId(adjacent); else addButton.current?.focus();
+                    }}>{message("questionnaire.remove").text}</button> : null}
                   {state.phase !== "listing" ? <div className="pic-questionnaire-row__moves">
                     {([-1, 1] as const).map((offset) => <button className={UTILITY_CONTROL} type="button" key={offset}
                       aria-label={message(offset === -1 ? "questionnaire.moveUp" : "questionnaire.moveDown").text}
@@ -145,8 +159,12 @@ export function SymptomAddStep(): ReactNode {
           </>}
           <span className="sr-only" role="status">{state.moved === null ? "" :
             <LocalizedMessage message={message("questionnaire.moved", { position: state.moved.position })} />}</span>
+          {canUndo && state.phase === "listing" ? <button className={UTILITY_CONTROL} type="button"
+            onClick={() => { setFocusId(actions.undo()); setCanUndo(false); }}>
+            {message("questionnaire.undo").text}
+          </button> : null}
           {state.invalid && (state.existing === null || state.revising) ? <p role="status" id="questionnaire-validation">
-            <LocalizedMessage message={message(state.phase === "listing" ?
+            <LocalizedMessage message={message(state.rows.length === 0 ? "questionnaire.minimumList" : state.phase === "listing" ?
               "questionnaire.completeNames" : "questionnaire.completeRows")} /></p> : null}
           {state.recovery ? <p role="status"><LocalizedMessage message={message("symptom.recovery")} />{" "}
             <LocalizedMessage message={message("symptom.recoveryHint")} /></p> : null}
@@ -154,7 +172,7 @@ export function SymptomAddStep(): ReactNode {
       </TherapeuticContentCard>
       <div className="pic-symptom-form__actions" role="group" aria-label={message("player.availableActions").text}>
         {state.phase === "listing" && (state.existing === null || state.revising) ?
-        <button className={UTILITY_CONTROL} type="submit"
+        <button ref={addButton} className={UTILITY_CONTROL} type="submit"
           data-testid="add-symptom-action" disabled={locked}>
           <LocalizedMessage message={message("symptom.add")} />
         </button> : null}
