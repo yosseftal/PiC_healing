@@ -1,20 +1,48 @@
 # Wave 13 Ticket Index
 
 **Date:** 2026-10-20 (Asia/Jerusalem).
-**Updated:** 2026-10-28 (Asia/Jerusalem).
-**Status:** W13-01 through W13-09 closed for the approved implementation scope.
+**Updated:** 2026-10-29 (Asia/Jerusalem).
+**Status:** W13-R01 through W13-R06 ready-for-agent documentation; implementation not started.
+W13-01 through W13-09 remain closed for the original approved implementation scope.
 W13-07 AC-01 and current Wave 13 manual QA remain explicitly pending under the accepted scope decisions.
 W13-09's dependent AC-01 remains unchecked as an accepted scope exception, not a passed upstream criterion.
 
 [Wave index](../INDEX.md) · [Approved specification](../specs/wave-13-spec.md) ·
 [Content audit](../audits/wave-13-content-audit.md) · [Master wave index](../../INDEX.md)
 
-This local suite is the requested publication target. Implementation is authorized according to the DAG.
+This local suite is the requested publication target. The original suite's implementation authorization is historical.
 The later continuous-orchestration charter permits independent W13-06 and W13-08 branches in parallel.
 The user explicitly requested generation and commit before review, so no additional pre-generation interview is required.
-There are exactly nine tickets; approved W13-07V is included inside W13-07.
+The original implementation suite contains nine tickets; approved W13-07V is included inside W13-07.
+The six W13-R tickets below are a separate refinement suite. Original tickets are not reopened.
 
-## Dependency DAG
+## W13-R refinement tickets
+
+[Refinement specification](../specs/w13-refinement-spec.md) · [Refinement DAG](../INDEX.md#w13-r-refinement-suite)
+
+Published 2026-10-29 against audited baseline `6152e16`, using the approved conversation audit (`wave-13-audit`).
+All six tickets are **ready-for-agent** documents with no implementation or test evidence claimed.
+Implementation authorized by the current 2026-10-29 user charter; execute R01 through R06 in serial order.
+All implementation scope is inside `packages/pic-web`; ticket Resolution and index evidence are documentation exceptions.
+
+- **[W13-R01](w13-r01-three-phase-questionnaire.md):** complete a fresh Listing → Priority → Rating journey.
+  **Blocked by:** None. **Blocking:** W13-R02, W13-R04.
+- **[W13-R02](w13-r02-reversible-editing-and-additions.md):** revisit the list, undo removals and safely add topics.
+  **Blocked by:** W13-R01. **Blocking:** W13-R03, W13-R05.
+- **[W13-R03](w13-r03-phase-recovery-and-migration.md):** restore supported phases and migrate legacy drafts safely.
+  **Blocked by:** W13-R02. **Blocking:** W13-R06.
+- **[W13-R04](w13-r04-uniform-actions-and-dismissal.md):** use predictable action placement and overlay dismissal.
+  **Blocked by:** W13-R01. **Blocking:** W13-R05.
+- **[W13-R05](w13-r05-accessible-rating-and-summary-recovery.md):** retain keyboard context and recover unavailable reads.
+  **Blocked by:** W13-R02, W13-R04. **Blocking:** W13-R06.
+- **[W13-R06](w13-r06-integrated-regression-and-readiness.md):** verify the integrated journey and publish readiness evidence.
+  **Blocked by:** W13-R03, W13-R05. **Blocking:** None.
+
+Each slice owns its tests and user-visible demonstration; R06 validates integration across all slices.
+R01 → R02 → R03 → R04 → R05 → R06 is a valid serial order. Coordinate shared files before any concurrent work.
+Historical 787-test / 205-Chromium results do not certify this suite; record fresh results and retained exceptions in R06.
+
+## Original Wave 13 dependency DAG
 
 - **Ticket:** [W13-01][W13-01]
   **Status:** closed; implementation commit 8443a35.

@@ -2,6 +2,8 @@
 
 [All waves](../INDEX.md)
 
+## Original implementation checkpoint
+
 W13-01 through W13-09 are closed for the approved implementation scope, verified 2026-10-28.
 Final source: 8401180; verified closure: 5b2dc1f. All 787 root tests and 205 Chromium cases pass.
 Typecheck, lint and dependency checks pass.
@@ -9,9 +11,46 @@ Pending Manual QA Verification for Wave 13 is explicitly recorded under the curr
 W13-07 uses the approved fallback; AC-01 remains pending verified practical copy/transcript, not marked passed.
 The dependent W13-09 AC-01 also remains unchecked as an accepted scope exception.
 
+## W13-R refinement suite
+
+Published 2026-10-29 against audited baseline `6152e16`. Status: **ready-for-agent documentation; not implemented**.
+The approved audit is the preceding conversation report (`wave-13-audit`); it is not a separate repository artifact.
+The refinement replaces the combined entry/rating flow with Listing → Priority → Rating and preserves engine contracts.
+Original ticket closures and evidence above remain historical; they do not certify this refinement.
+Implementation authorized by the user on 2026-10-29; execute R01 through R06 in the requested serial order.
+
+- [Refinement specification](specs/w13-refinement-spec.md): behavior, seams, accessibility and verification contracts.
+- [W13-R01](tickets/w13-r01-three-phase-questionnaire.md): complete the fresh three-phase questionnaire. No blockers.
+- [W13-R02](tickets/w13-r02-reversible-editing-and-additions.md): reversible editing, Undo and additions. Blocked by R01.
+- [W13-R03](tickets/w13-r03-phase-recovery-and-migration.md): phase recovery and migration. Blocked by R02.
+- [W13-R04](tickets/w13-r04-uniform-actions-and-dismissal.md): uniform actions and dismissal. Blocked by R01.
+- [W13-R05](tickets/w13-r05-accessible-rating-and-summary-recovery.md): focus and read recovery. Blocked by R02, R04.
+- [W13-R06](tickets/w13-r06-integrated-regression-and-readiness.md): integrated regression and readiness. Blocked by R03, R05.
+
+```mermaid
+flowchart LR
+  R01[W13-R01 Three-phase questionnaire] --> R02[W13-R02 Reversible editing]
+  R01 --> R04[W13-R04 Uniform actions]
+  R02 --> R03[W13-R03 Phase recovery]
+  R02 --> R05[W13-R05 Accessible recovery]
+  R04 --> R05
+  R03 --> R06[W13-R06 Integrated readiness]
+  R05 --> R06
+```
+
+R06 requires all earlier slices transitively. R04 only requires R01; R05 needs both revised navigation and shared actions.
+A valid serial order is R01 → R02 → R03 → R04 → R05 → R06. Shared files require one coordinated writer at a time.
+Each ticket must deliver a tested user journey; R06 checks their integration rather than postponing earlier ticket tests.
+Every ticket records scope, acceptance criteria, Definition of Done, test evidence, dependency edges and an empty Resolution.
+
+The original 787 root tests and 205 Chromium cases are historical baselines, not new execution results.
+The audit's selected local run had two initial failures that passed unchanged on serial retry; retain that distinction.
+R06 must report actual results and preserve pending practical-copy and manual-QA exceptions without marking them passed.
+
 ## Specifications
 
 - [wave-13-spec.md](specs/wave-13-spec.md)
+- [w13-refinement-spec.md](specs/w13-refinement-spec.md)
 
 ## Tickets
 
@@ -64,3 +103,8 @@ The dependent W13-09 AC-01 also remains unchecked as an accepted scope exception
 
 Historical text keeps its original status and time context. Directory placement is navigation, not new authority.
 Use the [relocation ledger](../RELOCATION.md) to resolve old paths from code comments or historical citations.
+
+## Refinement execution
+
+- [W13-R execution seam map](audits/w13-r-execution-seam-map.md)
+- All six ticket spawn briefs are under `briefs/`, using the corresponding refinement ticket filename.
