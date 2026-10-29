@@ -28,3 +28,11 @@ Agents own only their isolated checkout and active ticket; no commit on main and
 Snapshot each completed branch into a [W13-Rnn] commit; root reviews and integrates without history rewriting.
 Targeted tests belong to each ticket; full local mounted/browser regression follows convergence as needed.
 Remote authentication/integration and physical/native QA are unresolved; never label them passing.
+
+### Strict local test selection
+
+Filename exclusions alone are insufficient: promote-path.test.ts embeds five remote integration cases.
+Run node node_modules/vitest/vitest.mjs run packages/pic-web/src with both filename exclusions
+(--exclude "**/*.remote.test.*" and --exclude "**/happy-path-e2e.test.tsx") plus
+--testNamePattern "^(?!.*promote path remote integration)" and --maxWorkers=2.
+Record filtered remote cases distinctly from unavailable or failed local tests; do not execute their setup hooks.

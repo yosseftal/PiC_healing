@@ -181,3 +181,13 @@ The original practical-guide copy exception and pending physical/native manual Q
 This implementation closure does not certify remote integration or overall product readiness.
 
 **Evidence records:** [Independent review and verification](../audits/w13-r01-verification-and-review.md).
+
+## Verification-scope correction discovered during parallel execution
+
+The R01 command reported as local (494 passing tests) excluded remote filenames and the remote happy-path file,
+but promote-path.test.ts also contains five tests in the embedded describe "promote path remote integration".
+Thus that historical run passed 489 local tests plus five embedded remote tests; it was not strictly local-only.
+Its command/result is preserved as executed. This corrects the scope label, not the underlying pass/failure evidence.
+No new remote run is authorized. Current commands also exclude this describe explicitly before its setup hooks run.
+Use the filename exclusions plus --testNamePattern "^(?!.*promote path remote integration)" for strict local execution.
+Remote registration and the remaining integration requirements stay unresolved under the user's instruction.

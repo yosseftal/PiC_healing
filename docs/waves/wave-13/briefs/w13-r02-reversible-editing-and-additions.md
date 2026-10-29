@@ -1,5 +1,13 @@
 # W13-R02 implementation brief
 
+### Strict local test selection
+
+Filename exclusions alone are insufficient: promote-path.test.ts embeds five remote integration cases.
+Run node node_modules/vitest/vitest.mjs run packages/pic-web/src with both filename exclusions
+(--exclude "**/*.remote.test.*" and --exclude "**/happy-path-e2e.test.tsx") plus
+--testNamePattern "^(?!.*promote path remote integration)" and --maxWorkers=2.
+Record filtered remote cases distinctly from unavailable or failed local tests; do not execute their setup hooks.
+
 ## Parallel execution authority (current user charter)
 
 R01 is closed at 626d2b4 (checkpoint HEAD 2749e51). Dispatch R02 and R04 in isolated checkouts.

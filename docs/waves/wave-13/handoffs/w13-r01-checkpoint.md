@@ -53,3 +53,13 @@ Use current local test scope, preserve exact mutation/retry assertions, record u
 and update indexes/atomic commits/checkpoints according to the orchestrator workflow.
 
 The orchestrator stopped at this completed slice for the requested context-budget checkpoint. No R02 agent was dispatched.
+
+## Verification-scope correction discovered during parallel execution
+
+The R01 command reported as local (494 passing tests) excluded remote filenames and the remote happy-path file,
+but promote-path.test.ts also contains five tests in the embedded describe "promote path remote integration".
+Thus that historical run passed 489 local tests plus five embedded remote tests; it was not strictly local-only.
+Its command/result is preserved as executed. This corrects the scope label, not the underlying pass/failure evidence.
+No new remote run is authorized. Current commands also exclude this describe explicitly before its setup hooks run.
+Use the filename exclusions plus --testNamePattern "^(?!.*promote path remote integration)" for strict local execution.
+Remote registration and the remaining integration requirements stay unresolved under the user's instruction.

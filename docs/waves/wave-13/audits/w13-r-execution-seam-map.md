@@ -86,3 +86,11 @@ Repeat the changed-code sweep before final closure to ensure web changes did not
 - [W13-R04](../briefs/w13-r04-uniform-actions-and-dismissal.md)
 - [W13-R05](../briefs/w13-r05-accessible-rating-and-summary-recovery.md)
 - [W13-R06](../briefs/w13-r06-integrated-regression-and-readiness.md)
+
+### Strict local test selection
+
+Filename exclusions alone are insufficient: promote-path.test.ts embeds five remote integration cases.
+Run node node_modules/vitest/vitest.mjs run packages/pic-web/src with both filename exclusions
+(--exclude "**/*.remote.test.*" and --exclude "**/happy-path-e2e.test.tsx") plus
+--testNamePattern "^(?!.*promote path remote integration)" and --maxWorkers=2.
+Record filtered remote cases distinctly from unavailable or failed local tests; do not execute their setup hooks.
