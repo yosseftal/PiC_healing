@@ -10,11 +10,30 @@ as unresolved verification requirements in each Resolution. Do not request a sig
 This later directive supersedes the original full-root/remote execution gate for the current implementation pass.
 Local implementation completion does not certify remote integration or overall product readiness.
 
+## Parallel execution authority (current user charter)
+
+R01 is closed at 626d2b4 (checkpoint HEAD 2749e51). Dispatch R02 and R04 in isolated checkouts.
+Branch A executes R02 then R03. Branch B executes R04 then R05. Converge at R06 after both branches complete.
+R05 may start independent summary/focus work after R04; its removal/Undo integration criteria still need R02 integrated.
+The original functional R02 -> R05 edge remains a final acceptance dependency, not a prohibition on independent work.
+The prior local-only verification instruction persists; remote network/auth gates remain unresolved requirements.
+A generic full-root npm test checkpoint command does not silently restore the specifically deferred remote scenarios.
+
+### Isolation and shared modules
+
+Each branch has one isolated Git worktree beneath the ignored workspace .scratch directory.
+R02 owns draft logic and questionnaire corrections; R04 owns shared frame/action/overlay layout.
+Both may adapt questionnaire screen callers in their own checkouts. The orchestrator integrates both edits deliberately,
+resolving shared SymptomAddStep/message/test-helper changes without dropping either branch's semantics.
+Do not cherry-pick or alter the other checkout. No engine, adapter, SQL, seed, dependency or lockfile edits.
+Browser runners share ports 4173/4174: obtain the orchestrator's execution slot before launching a browser suite.
+All six original briefs are available. Per-ticket branch briefs and the ownership ledger supplement their frozen quotes.
+
 ## Inventory and execution
 
-R01 -> R02 -> R03 -> R04 -> R05 -> R06 is the authorized serial execution order.
+The current parallel user charter below supersedes the original serial execution order.
 Functional edges remain R01->R02/R04; R02->R03/R05; R04->R05; R03/R05->R06.
-Only the active ticket owns shared files. No simultaneous implementation writers.
+Shared-file writes are isolated by worktree; the orchestrator owns convergence and conflict resolution.
 All six spawn briefs are prepared before dispatch. The current user charter supersedes documentation-only execution gates.
 
 ## Seams

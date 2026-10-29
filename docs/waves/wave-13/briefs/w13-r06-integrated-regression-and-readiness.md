@@ -1,5 +1,24 @@
 # W13-R06 implementation brief
 
+## Parallel execution authority (current user charter)
+
+R01 is closed at 626d2b4 (checkpoint HEAD 2749e51). Dispatch R02 and R04 in isolated checkouts.
+Branch A executes R02 then R03. Branch B executes R04 then R05. Converge at R06 after both branches complete.
+R05 may start independent summary/focus work after R04; its removal/Undo integration criteria still need R02 integrated.
+The original functional R02 -> R05 edge remains a final acceptance dependency, not a prohibition on independent work.
+The prior local-only verification instruction persists; remote network/auth gates remain unresolved requirements.
+A generic full-root npm test checkpoint command does not silently restore the specifically deferred remote scenarios.
+
+### Isolation and shared modules
+
+Each branch has one isolated Git worktree beneath the ignored workspace .scratch directory.
+R02 owns draft logic and questionnaire corrections; R04 owns shared frame/action/overlay layout.
+Both may adapt questionnaire screen callers in their own checkouts. The orchestrator integrates both edits deliberately,
+resolving shared SymptomAddStep/message/test-helper changes without dropping either branch's semantics.
+Do not cherry-pick or alter the other checkout. No engine, adapter, SQL, seed, dependency or lockfile edits.
+Browser runners share ports 4173/4174: obtain the orchestrator's execution slot before launching a browser suite.
+All six original briefs are available. Per-ticket branch briefs and the ownership ledger supplement their frozen quotes.
+
 ## Current verification authority (2026-10-29)
 
 The user subsequently directed: skip remote network authentication tests for now and proceed with local mounted
