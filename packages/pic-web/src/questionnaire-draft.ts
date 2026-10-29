@@ -28,6 +28,7 @@ interface QuestionnaireDraft {
   writeRecovery: boolean;
   invalid: boolean;
   moved: { id: string; position: number } | null;
+  removed: { row: TopicDraft; index: number } | null;
 }
 const blankTopic = (): TopicDraft => ({ id: crypto.randomUUID(), name: "", polarity: "negative", intensity: null });
 const emptyDraft = (): QuestionnaireDraft => ({
@@ -35,7 +36,7 @@ const emptyDraft = (): QuestionnaireDraft => ({
   owner: null,
   attempted: false, readOnly: false, storageUnavailable: false,
   title: "", rows: [blankTopic()], existing: null, revising: false, reviewing: false, answer: null,
-  conflict: false, busy: false, recovery: false, writeRecovery: false, invalid: false, moved: null,
+  conflict: false, busy: false, recovery: false, writeRecovery: false, invalid: false, moved: null, removed: null,
 });
 const existingAnswer = (group: SymptomGroup) => group.joint_treatment_test_at !== null &&
   membershipState(group).answerMembershipRevision !== null ? group.joint_treatment_muscle_test : null;
@@ -69,7 +70,6 @@ export function createQuestionnaireDraft(deps: {
     state = { ...state, ...fields, owner, readOnly: owner !== null || fields.attempted || fields.revising };
   } else if (deps.initial?.owner) state = { ...state, owner: deps.initial.owner, readOnly: true };
   let revision = 0;
-  let removed: { row: TopicDraft; index: number } | null = null;
   let retry: (() => Promise<void>) | null = null;
   let retryMutation = false;
   let revisionIdentity: (() => void) | null = null;
@@ -83,7 +83,6 @@ export function createQuestionnaireDraft(deps: {
   }
   function reset() {
     revision += 1;
-    removed = null;
     retry = null;
     retryMutation = false;
     revisionIdentity = null;
@@ -144,7 +143,7 @@ export function createQuestionnaireDraft(deps: {
       if (state.busy) return false;
       if (state.revising) {
         if (!identityCurrent()) return false;
-        update({ phase, phaseRevision: state.phaseRevision + 1 });
+        update({ phase, phaseRevision: state.phaseRevision + 1, reviewing: state.recovery && state.reviewing });
         deps.editExisting(); return true;
       }
       const id = deps.activeGroup();
@@ -206,9 +205,8 @@ export function createQuestionnaireDraft(deps: {
       const check = deps.captureAccess();
       if (!await deps.settlePhase("forward") || !editable() || epoch !== state.phaseRevision) return false;
       try { check(); } catch { return false; }
-      removed = null;
       update({ phase: state.phase === "listing" ? "priority" : "rating",
-        phaseRevision: state.phaseRevision + 1, invalid: false });
+        phaseRevision: state.phaseRevision + 1, invalid: false, removed: null });
       deps.phaseChanged("forward");
       return true;
     },
@@ -233,26 +231,24 @@ export function createQuestionnaireDraft(deps: {
     add() {
       if (!editable() || state.phase !== "listing") return null;
       const row = blankTopic();
-      removed = null;
-      update({ rows: [...state.rows, row], answer: null });
+      update({ rows: [...state.rows, row], answer: null, reviewing: false, removed: null });
       return row.id;
     },
     remove(id: string) {
       if (!editable() || state.phase !== "listing" || state.existing?.symptoms.some((row) => row.id === id)) return null;
       const index = state.rows.findIndex((row) => row.id === id);
       if (index < 0) return null;
-      removed = { row: state.rows[index]!, index };
+      const removed = { row: state.rows[index]!, index };
       const rows = state.rows.filter((row) => row.id !== id);
-      update({ rows, answer: null, invalid: rows.length === 0 });
+      update({ rows, answer: null, reviewing: false, invalid: rows.length === 0, removed });
       return rows[Math.min(index, rows.length - 1)]?.id ?? null;
     },
     undo() {
-      if (!editable() || state.phase !== "listing" || removed === null) return null;
-      const { row, index } = removed;
-      removed = null;
+      if (!editable() || state.phase !== "listing" || state.removed === null) return null;
+      const { row, index } = state.removed;
       const rows = [...state.rows];
       rows.splice(index, 0, row);
-      update({ rows, answer: null, invalid: false });
+      update({ rows, answer: null, reviewing: false, invalid: false, removed: null });
       return row.id;
     },
     move(id: string, offset: -1 | 1) {
@@ -338,10 +334,10 @@ export function createQuestionnaireDraft(deps: {
       };
       const inPhase = () => current() && phaseRevision === state.phaseRevision;
       return {
-        respondJoint: (response: "yes" | "no" | "finalize") => current() ?
+        respondJoint: (response: "yes" | "no" | "finalize") => inPhase() ?
           actions.respondJoint(response) : Promise.resolve(false),
-        beginEdit: (phase?: QuestionnairePhase) => current() ? actions.beginEdit(phase) : Promise.resolve(false),
-        answer: (answer: JointTreatmentMuscleTestResult) => current() ? actions.answer(answer) : Promise.resolve(false),
+        beginEdit: (phase?: QuestionnairePhase) => inPhase() ? actions.beginEdit(phase) : Promise.resolve(false),
+        answer: (answer: JointTreatmentMuscleTestResult) => inPhase() ? actions.answer(answer) : Promise.resolve(false),
         reviewConflict: () => current() ? actions.reviewConflict() : Promise.resolve(false),
         nextPhase: () => inPhase() && actions.nextPhase(),
         backPhase: () => inPhase() && actions.backPhase(),

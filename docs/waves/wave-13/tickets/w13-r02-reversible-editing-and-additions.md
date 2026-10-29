@@ -128,6 +128,17 @@ envelope accepts an empty row array so removing the last row retains a truthful 
 
 These references do not claim independent review or downstream gates have passed.
 
+**Independent review correction:** An old renewed-answer callback could commit after returning to Listing and changing
+membership. The mounted/probe test reproduced this for removal and Undo; an Add case also checks rejection. Captured
+answer and edit-entry callbacks now require their original phase epoch, and membership changes clear provisional review.
+Frozen retry closures remain available through fresh recovery handlers. Undo availability and the removed row now share
+the questionnaire store, so a transient remount retains the control and the exact row. The existing retry and renewed
+answer suite and new stale-callback cases are included in the final local rerun.
+The three stale-callback cases passed and the targeted phase/submission/reload suites passed 49 tests. A final strict
+local rerun on frozen source passed 49 files, 495 tests, with 5 embedded remote cases filtered. An intermediate full run
+overlapped edits and failed the remount test while loading mixed source; it is not final product evidence. Typecheck and
+lint also passed, and no additional browser suite was run for this controller correction.
+
 **Local verification:** The three targeted suites initially passed 45 tests; after the conflict change a test exposed a
 real stale recovery flag, fixed and individually rerun green. A new duplicate test initially raced the welcome transition,
 then passed after waiting for the input. Final targeted suites passed 46 tests, and the phase suite passed 10 after

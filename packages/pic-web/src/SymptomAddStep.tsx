@@ -21,10 +21,8 @@ export function SymptomAddStep(): ReactNode {
   const topicRows = useRef(new Map<string, HTMLFieldSetElement>());
   const form = useRef<HTMLFormElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const [canUndo, setCanUndo] = useState(false);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [moveFocus, setMoveFocus] = useState<{ id: string; offset: -1 | 1 } | null>(null);
-  useEffect(() => { if (state.phase !== "listing") setCanUndo(false); }, [state.phase]);
   useEffect(() => {
     if (focusId !== null) {
       const target = names.current.get(focusId) ?? topicRows.current.get(focusId);
@@ -44,7 +42,6 @@ export function SymptomAddStep(): ReactNode {
   const locked = state.busy || state.recovery || navigation.state.waiting || activeGroupId !== null && !state.revising;
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setCanUndo(false);
     setFocusId(actions.add());
   }
   async function finish() {
@@ -141,7 +138,6 @@ export function SymptomAddStep(): ReactNode {
                   {state.phase === "listing" && !existing ? <button className={UTILITY_CONTROL} type="button"
                     onClick={() => {
                       const adjacent = actions.remove(row.id);
-                      setCanUndo(true);
                       if (adjacent) setFocusId(adjacent); else addButton.current?.focus();
                     }}>{message("questionnaire.remove").text}</button> : null}
                   {state.phase !== "listing" ? <div className="pic-questionnaire-row__moves">
@@ -159,8 +155,8 @@ export function SymptomAddStep(): ReactNode {
           </>}
           <span className="sr-only" role="status">{state.moved === null ? "" :
             <LocalizedMessage message={message("questionnaire.moved", { position: state.moved.position })} />}</span>
-          {canUndo && state.phase === "listing" ? <button className={UTILITY_CONTROL} type="button"
-            onClick={() => { setFocusId(actions.undo()); setCanUndo(false); }}>
+          {state.removed !== null && state.phase === "listing" ? <button className={UTILITY_CONTROL} type="button"
+            onClick={() => { setFocusId(actions.undo()); }}>
             {message("questionnaire.undo").text}
           </button> : null}
           {state.invalid && (state.existing === null || state.revising) ? <p role="status" id="questionnaire-validation">

@@ -247,6 +247,38 @@ async function answeredList(answer: "yes" | "no" = "yes") {
   return compositionRoot.groupEngineStore.getSnapshot().activeGroupId!;
 }
 
+it.each(["remove", "add", "undo"] as const)(
+  "rejects a captured renewed answer after returning to Listing and %s changes membership", async (change) => {
+    const id = await answeredList();
+    const before = await compositionRoot.groupEngineActions.getGroup(id);
+    const provider = compositionRoot.repositoryPort.getProvider();
+    const write = vi.spyOn(provider, "commitMembershipRevision");
+    await editList();
+    await addQuestionnaireTopic(); await fill(0, "First addition", "4");
+    await addQuestionnaireTopic(); await fill(1, "Second addition", "8", true);
+    await finish(); await screen.findByTestId("muscle-test-yes");
+    const old = compositionRoot.questionnaire.actionsFor(inquiryGenerationStore.getSnapshot());
+    await editList();
+    const rows = screen.getAllByTestId("questionnaire-row");
+    if (change === "add") fireEvent.click(screen.getByTestId("add-symptom-action"));
+    else {
+      fireEvent.click(within(rows[0]!).getByRole("button", { name: "Remove topic" }));
+      if (change === "undo") fireEvent.click(screen.getByRole("button", { name: "Undo removal" }));
+    }
+    await act(async () => {
+      expect(await old.respondJoint("yes")).toBe(false);
+      expect(await old.answer("together")).toBe(false);
+      expect(await old.beginEdit("rating")).toBe(false);
+      const listing = compositionRoot.questionnaire.actionsFor(inquiryGenerationStore.getSnapshot());
+      expect(await listing.answer("together")).toBe(false);
+    });
+    expect(write).not.toHaveBeenCalled();
+    expect(await compositionRoot.groupEngineActions.getGroup(id)).toEqual(before);
+    expect(compositionRoot.questionnaire.store.getSnapshot().phase).toBe("listing");
+    expect(compositionRoot.questionnaire.store.getSnapshot().reviewing).toBe(false);
+  }, 15_000,
+);
+
 it("retains many additions, text, ratings, stable IDs and full order when returning from the renewed question", async () => {
   const id = await answeredList("no");
   const before = await compositionRoot.groupEngineActions.getGroup(id);

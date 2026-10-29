@@ -163,14 +163,16 @@ it("retains responses through Back and rejects a Listing handler even after retu
 
 it("removes an accidental blank topic and restores it with its original identity", async () => {
   localStorage.setItem("pic-web.locale.v1", "en");
-  render(<AppProviders><GuestFlowRouter /></AppProviders>);
+  const view = render(<AppProviders><GuestFlowRouter /></AppProviders>);
   fireEvent.click(await screen.findByTestId("welcome-start"));
   fireEvent.change(await screen.findByLabelText("Symptom name"), { target: { value: "Neck" } });
   fireEvent.click(screen.getByTestId("add-symptom-action"));
   const before = structuredClone(compositionRoot.questionnaire.store.getSnapshot().rows);
   fireEvent.click(screen.getAllByRole("button", { name: "Remove topic" })[1]!);
   expect(compositionRoot.questionnaire.store.getSnapshot().rows).toEqual([before[0]]);
-  fireEvent.click(screen.getByRole("button", { name: "Undo removal" }));
+  view.unmount();
+  render(<AppProviders><GuestFlowRouter /></AppProviders>);
+  fireEvent.click(await screen.findByRole("button", { name: "Undo removal" }));
   expect(compositionRoot.questionnaire.store.getSnapshot().rows).toEqual(before);
   fireEvent.click(screen.getAllByRole("button", { name: "Remove topic" })[1]!);
   fireEvent.click(screen.getByRole("button", { name: "Review priorities" }));
