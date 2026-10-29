@@ -15,9 +15,8 @@ forgotten topics through Listing, including after a joint answer.
 **Status:** done — closed for the authorized local implementation scope.
 **Specification:** [W13-R refinement specification](../specs/w13-refinement-spec.md).
 **Contract:** D2, D3, D4, D5. **Audit coverage:** A2, A3.
-**Execution gate:** This turn authorizes documentation only. Begin implementation only after a separate suite execution
-instruction
-and completion of the blockers above. Ready-for-agent describes specification readiness, not completed work.
+**Execution gate:** Implementation is authorized by the current user parallel charter.
+Honor functional prerequisites and the current local-only verification scope; record remote gates as unresolved.
 **Baseline:** `6152e16`; original W13-01 through W13-09 are completed prerequisites, not tickets to reopen.
 
 ## Scope and boundaries
@@ -171,3 +170,5 @@ Web dependency check passed: 809 modules / 1904 dependencies, zero violations.
 Final Standards review: prior duplicated Undo-availability heuristic resolved, no documented breaches.
 Final Spec review: stale renewed-answer P2 closed, no remaining findings; frozen recovery retry identity preserved.
 Integrated local log: `.scratch/r02-integrated-local-1793307387499.log`.
+
+R02/R04 main convergence is recorded in the [combined verification](../audits/w13-r02-r04-verification-and-review.md).

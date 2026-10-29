@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-28 (Asia/Jerusalem).
 **Publication completed:** 2026-10-29 (Asia/Jerusalem).
-**Status:** W13-R01 implemented for local scope; W13-R02 through W13-R06 remain to execute.
+**Status:** R01/R02/R04 implemented for local scope; R03/R05 are next, followed by R06 convergence.
 **Baseline:** `6152e16`.
 **Source:** the approved Audit & Delta Report, referred to in the conversation as `wave-13-audit`.
 **Publication:** local specification and six local tickets, as explicitly requested.

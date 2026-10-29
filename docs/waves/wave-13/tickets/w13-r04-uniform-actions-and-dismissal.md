@@ -11,12 +11,11 @@ treatment and non-destructive dismissal throughout the inquiry.
 
 - [W13-R05](w13-r05-accessible-rating-and-summary-recovery.md)
 
-**Status:** ready-for-agent
+**Status:** done — closed for the authorized local implementation scope.
 **Specification:** [W13-R refinement specification](../specs/w13-refinement-spec.md).
 **Contract:** D7, D8. **Audit coverage:** A5, A6.
-**Execution gate:** This turn authorizes documentation only. Begin implementation only after a separate suite execution
-instruction
-and completion of the blockers above. Ready-for-agent describes specification readiness, not completed work.
+**Execution gate:** Implementation is authorized by the current user parallel charter.
+Honor functional prerequisites and the current local-only verification scope; record remote gates as unresolved.
 **Baseline:** `6152e16`; original W13-01 through W13-09 are completed prerequisites, not tickets to reopen.
 
 ## Scope and boundaries
@@ -51,30 +50,30 @@ place. Open and close both utilities and the Persistence Gate, retaining work an
 
 ## Acceptance criteria
 
-- [ ] **AC-01:** A single shared contract defines Back, primary, secondary, Close, responsive slot sizes and visual states;
+- [x] **AC-01:** A single shared contract defines Back, primary, secondary, Close, responsive slot sizes and visual states;
   individual screens no longer choose recurring-action geometry independently.
-- [ ] **AC-02:** Back/guide Return uses the top inline-start slot. An absent action reserves its space without creating an inert
+- [x] **AC-02:** Back/guide Return uses the top inline-start slot. An absent action reserves its space without creating an inert
   focus target.
-- [ ] **AC-03:** Primary continuation remains in the reserved footer outside scrolling content, with identical slot bounds when
+- [x] **AC-03:** Primary continuation remains in the reserved footer outside scrolling content, with identical slot bounds when
   the secondary action is absent or present.
-- [ ] **AC-04:** Compact layouts reserve secondary-above-primary rows; wider layouts reserve secondary/primary columns with
+- [x] **AC-04:** Compact layouts reserve secondary-above-primary rows; wider layouts reserve secondary/primary columns with
   primary at inline-end.
-- [ ] **AC-05:** Each adopted control has at least 48x48 CSS-pixel hit area; Back and Close dimensions are shared across
+- [x] **AC-05:** Each adopted control has at least 48x48 CSS-pixel hit area; Back and Close dimensions are shared across
   applicable screens.
-- [ ] **AC-06:** Both languages and long supported labels fit without clipping. Enlarged text uses a consistent responsive layout
+- [x] **AC-06:** Both languages and long supported labels fit without clipping. Enlarged text uses a consistent responsive layout
   rather than truncating essential labels.
-- [ ] **AC-07:** Primary/secondary/quiet/focus/hover/pending/disabled variants are shared; state feedback does not move or resize
+- [x] **AC-07:** Primary/secondary/quiet/focus/hover/pending/disabled variants are shared; state feedback does not move or resize
   recurring actions.
-- [ ] **AC-08:** Joint Yes/No and advisory continuation retain their meanings and sovereign No path while using the shared footer.
-- [ ] **AC-09:** Welcome, guide/preparation, questionnaire phases, summary/re-rating, picker, completion and recovery adopt the
+- [x] **AC-08:** Joint Yes/No and advisory continuation retain their meanings and sovereign No path while using the shared footer.
+- [x] **AC-09:** Welcome, guide/preparation, questionnaire phases, summary/re-rating, picker, completion and recovery adopt the
   applicable contract.
-- [ ] **AC-10:** Utility and Persistence Gate Close/Escape dismiss without submitting or discarding work; focus returns to the
+- [x] **AC-10:** Utility and Persistence Gate Close/Escape dismiss without submitting or discarding work; focus returns to the
   valid invoker and modal containment remains intact.
-- [ ] **AC-11:** Pending operations and reset confirmations retain existing close/settlement safeguards; Close is never
+- [x] **AC-11:** Pending operations and reset confirmations retain existing close/settlement safeguards; Close is never
   implemented as Continue without saving.
-- [ ] **AC-12:** One 100dvh viewport, internal card/table scrolling, safe-area insets, RTL mirroring and ordinary/reduced motion
+- [x] **AC-12:** One 100dvh viewport, internal card/table scrolling, safe-area insets, RTL mirroring and ordinary/reduced motion
   remain valid.
-- [ ] **AC-13:** Player Navigation Tree, terminal response and Finish/Finish Anyway availability are unchanged; visual reuse
+- [x] **AC-13:** Player Navigation Tree, terminal response and Finish/Finish Anyway availability are unchanged; visual reuse
   introduces no forbidden navigation.
 
 ## Test evidence criteria
@@ -93,13 +92,13 @@ through the main application seam. A passing snapshot alone does not prove keybo
 
 ## Definition of Done
 
-- [ ] The demonstration works and every AC above has concrete evidence in Resolution.
-- [ ] Targeted unit/integration and browser tests pass on the final diff, alongside typecheck, lint and dependency checks.
-- [ ] Changed behavior is tested within this slice; essential test migration is not deferred to R06.
-- [ ] Existing public contracts and safety assertions remain intact; no unsupported cross-package edits are present.
-- [ ] Shared composition, navigation, frame and message modules have coordinated ownership; prerequisite changes are integrated.
-- [ ] Commands, revision, environment, failures, reruns, skips and manual/remote limits are recorded accurately.
-- [ ] The ticket and indexes reflect actual completion; unresolved required checks prevent a false closed status.
+- [x] The demonstration works and every AC above has concrete evidence in Resolution.
+- [x] Targeted unit/integration and browser tests pass on the final diff, alongside typecheck, lint and dependency checks.
+- [x] Changed behavior is tested within this slice; essential test migration is not deferred to R06.
+- [x] Existing public contracts and safety assertions remain intact; no unsupported cross-package edits are present.
+- [x] Shared composition, navigation, frame and message modules have coordinated ownership; prerequisite changes are integrated.
+- [x] Commands, revision, environment, failures, reruns, skips and manual/remote limits are recorded accurately.
+- [x] The ticket and indexes reflect actual completion; unresolved required checks prevent a false closed status.
 
 ## Resolution
 
@@ -107,13 +106,15 @@ through the main application seam. A passing snapshot alone does not prove keybo
   bounded synchronous-invoker context/caller/provider/scope follow-up. Integration remains the orchestrator's responsibility.
 
 **Implementation:** Implemented in the isolated R04 checkout from `ee1f9fd81deb8a4910cde2b3665aac6b50e70fe5`.
-Local implementation is ready for orchestrator review/integration; this does not certify remote integration or product readiness.
+Main integration and independent review are complete for local scope; remote integration/readiness are not certified.
 
 The shared `FrameAction`, `FrameNavigation`, `OverlayClose` and `OverlayHeader` contract owns variants and 48px icon controls.
 `TherapeuticFrame` reserves Back and two footer slots even when absent, independently of content width.
 The shared 40rem breakpoint uses compact secondary-above-primary rows and wide logical secondary/primary columns.
-Slots reserve `max(64px, 4rem)` label capacity; text scale grows them consistently. Disabled/selected feedback adds no visible suffix.
-Welcome, guide Return, preparation, Listing/Priority/Rating, joint/advisory, summary/re-rating, picker and completion/recovery adopt
+Slots reserve `max(64px, 4rem)` label capacity; text scale grows them consistently. Disabled/selected feedback adds no
+visible suffix.
+Welcome, guide Return, preparation, Listing/Priority/Rating, joint/advisory, summary/re-rating, picker and
+completion/recovery adopt
 that contract. Player retains its Navigation Tree and Finish/Finish Anyway placement; it opts out of workflow footer reservation.
 
 The existing no-write Continue shortcut for an already answered joint question moves into utilities, preserving main Yes/No
@@ -121,7 +122,8 @@ and the two-choice limit. Advisory Continue stays in the primary footer. The exa
 The Gate and utilities share a header Close. Gate content scrolls beneath it; Close/Escape preserve work and busy/reset guards.
 Finish, Finish Anyway and retry capture their actual invoking element synchronously before awaiting. A UI-only context
   scopes the capture by owner and inquiry generation; it imports no Session/engine module and is invalidated when scope changes.
-  Gate consumption retains a transiently disabled invoker, validating at Close. General re-auth/recovery entry retains its fallback.
+  Gate consumption retains a transiently disabled invoker, validating at Close. General re-auth/recovery entry retains its
+fallback.
   Focus returns to a valid connected invoker or the existing Finish/Player-header fallback, excluding body/html, disabled,
 hidden/inert and disconnected targets. Close never invokes Continue without saving.
 
@@ -142,7 +144,7 @@ hidden/inert and disconnected targets. Close never invokes Continue without savi
 | AC-10 | Four actual Player -> Terminal Yes -> Finish Gate keyboard journeys verify Close/Escape, snapshot equality, |
 | | modal Tab containment and restored invoker; mounted Gate and existing Sheet tests cover the public provider seams. |
 | AC-11 | Eight Gate pending/recovery/reset browser cases and mounted Gate/Player reset regressions retain guards. |
-| AC-12 | Frame/Sheet tests verify viewport/document containment, internal card/table scrolling, RTL and reduced/ordinary motion. |
+| AC-12 | Frame/Sheet tests verify containment, card/table scrolling, RTL and both motion modes. |
 | AC-13 | Existing Unified Player terminal/Navigation Tree/sovereign Finish tests pass; no Player Back/Next is introduced. |
 
 **Final local evidence:**
@@ -211,4 +213,19 @@ Windows Vite cache/loopback calls used approved escalation. Shared ports 4173/41
 
 **Remaining verification:** Remote authentication/integration and physical/native assistive-technology QA remain unresolved.
 Existing Wave 13 practical-copy/transcript and manual-QA exceptions remain open. R05 naming/re-rating focus/read-retry work is
-outside this slice. R02/R04 caller integration, integrated verification and suite-index closure remain with the orchestrator.
+outside this slice. R02/R04 caller convergence and suite-index closure are complete; R06 full-suite/readiness work remains
+pending.
+
+**Main convergence and closure:** R04 worktree `5d77a79` is integrated as `3e436ca`; final test-only repair is `cae193d`.
+The manual SymptomAddStep conflict preserves controller-owned R02 removal/Undo and transfers Add focus to the shared
+secondary FrameAction, retaining native external-form submission. Both review axes separately rechecked this bridge.
+Final main mounted gate: **49 files / 498 passed / 5 remote cases filtered**, 100.81s, exit 0.
+Final main Chromium convergence gate: **40/40 passed**, 1.3m, with synthetic public configuration and intercepted transport.
+It covers questionnaire correction, answered membership/durable priority, uniform slots/completion and modal dismissal.
+Root typecheck, lint (isolated `.scratch/**` copies excluded), and both dependency graphs pass.
+The first merged mounted run passed 495 and failed 3: one joint-button appearance wait and two five-second journey
+budgets. The bounded test-only repair preserves every domain assertion; 52 affected tests then passed, followed by
+the final 498-test gate. Both reviewers found no coverage weakening in the three-line repair. Runtime is unchanged.
+No new full-global Chromium or full-root remote pass is claimed; R06 and remote verification remain open.
+See [combined verification](../audits/w13-r02-r04-verification-and-review.md) and
+[parallel checkpoint](../handoffs/w13-r02-r04-parallel-checkpoint.md).

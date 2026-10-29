@@ -13,9 +13,8 @@ promotion, and sovereign completion, with a truthful release-readiness record.
 **Status:** ready-for-agent
 **Specification:** [W13-R refinement specification](../specs/w13-refinement-spec.md).
 **Contract:** D1–D10 and Testing Decisions. **Audit coverage:** A10 and integrated A1–A9.
-**Execution gate:** This turn authorizes documentation only. Begin implementation only after a separate suite execution
-instruction
-and completion of the blockers above. Ready-for-agent describes specification readiness, not completed work.
+**Execution gate:** Implementation is authorized by the current user parallel charter.
+Honor functional prerequisites and the current local-only verification scope; record remote gates as unresolved.
 **Baseline:** `6152e16`; original W13-01 through W13-09 are completed prerequisites, not tickets to reopen.
 
 ## Scope and boundaries

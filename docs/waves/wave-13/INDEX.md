@@ -14,7 +14,7 @@ The dependent W13-09 AC-01 also remains unchecked as an accepted scope exception
 ## W13-R refinement suite
 
 Published 2026-10-29 against audited baseline `6152e16`.
-Status: **W13-R01/R02 closed for local scope; W13-R04 active**.
+Status: **W13-R01/R02/R04 closed for local scope; W13-R03 and W13-R05 are next**.
 The approved audit is the preceding conversation report (`wave-13-audit`); it is not a separate repository artifact.
 The refinement replaces the combined entry/rating flow with Listing → Priority → Rating and preserves engine contracts.
 Original ticket closures and evidence above remain historical; they do not certify this refinement.
@@ -139,3 +139,11 @@ resolving shared SymptomAddStep/message/test-helper changes without dropping eit
 Do not cherry-pick or alter the other checkout. No engine, adapter, SQL, seed, dependency or lockfile edits.
 Browser runners share ports 4173/4174: obtain the orchestrator's execution slot before launching a browser suite.
 All six original briefs are available. Per-ticket branch briefs and the ownership ledger supplement their frozen quotes.
+
+## Verified parallel frontier
+
+R02 and R04 are closed for the authorized local scope. R03 and R05 are ready to execute in parallel; R06 awaits both.
+Root stopped at this clean frontier under the requested context-safety protocol; no R03/R05 agent was dispatched.
+
+- [R02/R04 verification and review](audits/w13-r02-r04-verification-and-review.md)
+- [R02/R04 parallel checkpoint and next entry](handoffs/w13-r02-r04-parallel-checkpoint.md)

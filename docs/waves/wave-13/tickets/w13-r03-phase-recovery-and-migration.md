@@ -14,9 +14,8 @@ migrate safely and uncertain/account work retains truthful recovery restrictions
 **Status:** ready-for-agent
 **Specification:** [W13-R refinement specification](../specs/w13-refinement-spec.md).
 **Contract:** D1, D5, D6. **Audit coverage:** A4.
-**Execution gate:** This turn authorizes documentation only. Begin implementation only after a separate suite execution
-instruction
-and completion of the blockers above. Ready-for-agent describes specification readiness, not completed work.
+**Execution gate:** Implementation is authorized by the current user parallel charter.
+Honor functional prerequisites and the current local-only verification scope; record remote gates as unresolved.
 **Baseline:** `6152e16`; original W13-01 through W13-09 are completed prerequisites, not tickets to reopen.
 
 ## Scope and boundaries

@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-20 (Asia/Jerusalem).
 **Updated:** 2026-10-29 (Asia/Jerusalem).
-**Status:** W13-R01/R02 done for local scope; W13-R04 active in its isolated branch.
+**Status:** W13-R01/R02/R04 done for local scope; W13-R03 and W13-R05 are next.
 W13-01 through W13-09 remain closed for the original approved implementation scope.
 W13-07 AC-01 and current Wave 13 manual QA remain explicitly pending under the accepted scope decisions.
 W13-09's dependent AC-01 remains unchecked as an accepted scope exception, not a passed upstream criterion.
@@ -21,7 +21,7 @@ The six W13-R tickets below are a separate refinement suite. Original tickets ar
 [Refinement specification](../specs/w13-refinement-spec.md) · [Refinement DAG](../INDEX.md#w13-r-refinement-suite)
 
 Published 2026-10-29 against audited baseline `6152e16`, using the approved conversation audit (`wave-13-audit`).
-W13-R01/R02 are done for local scope. W13-R04 is active; successors retain their acceptance dependencies.
+W13-R01/R02/R04 are done for local scope. R03 and R05 can proceed in parallel; R06 awaits both.
 Implementation follows the current parallel charter: R02 -> R03 and R04 -> R05, then R06 convergence.
 All implementation scope is inside `packages/pic-web`; ticket Resolution and index evidence are documentation exceptions.
 
@@ -207,3 +207,11 @@ resolving shared SymptomAddStep/message/test-helper changes without dropping eit
 Do not cherry-pick or alter the other checkout. No engine, adapter, SQL, seed, dependency or lockfile edits.
 Browser runners share ports 4173/4174: obtain the orchestrator's execution slot before launching a browser suite.
 All six original briefs are available. Per-ticket branch briefs and the ownership ledger supplement their frozen quotes.
+
+## Verified parallel frontier
+
+R02 and R04 are closed for the authorized local scope. R03 and R05 are ready to execute in parallel; R06 awaits both.
+Root stopped at this clean frontier under the requested context-safety protocol; no R03/R05 agent was dispatched.
+
+- [R02/R04 verification and review](../audits/w13-r02-r04-verification-and-review.md)
+- [R02/R04 parallel checkpoint and next entry](../handoffs/w13-r02-r04-parallel-checkpoint.md)
