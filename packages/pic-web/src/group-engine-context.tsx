@@ -51,7 +51,7 @@ export function useQuestionnaire() {
   const identity = useSyncExternalStore(compositionRoot.authStore.subscribe, compositionRoot.authStore.getSnapshot);
   const provider = compositionRoot.repositoryPort.getProvider();
   const actions = useMemo(() => questionnaire.actionsFor(generation),
-    [generation, questionnaire, provider, identity.owner, identity.status, identity.revision]);
+    [generation, questionnaire, provider, identity.owner, identity.status, identity.revision, state.phaseRevision]);
   return { state, actions };
 }
 

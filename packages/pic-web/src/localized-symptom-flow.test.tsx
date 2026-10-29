@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Intensity, Polarity } from "pic-engine";
 import { changeFixtureAlias, TerminologyFixture } from "./i18n/terminology-test-fixture";
 import { AppProviders } from "./app-providers";
@@ -11,6 +11,7 @@ import { SymptomGroupCreateScreen } from "./SymptomGroupCreateScreen";
 import { RatingControl } from "./RatingControl";
 import { TherapeuticScreenFrame } from "./therapeutic-frame/TherapeuticScreenFrame";
 import { TherapeuticContentCard } from "./therapeutic-frame/TherapeuticFrame";
+import { fillQuestionnaireTopic, showQuestionnairePhase, submitQuestionnaire } from "./questionnaire-test-helpers";
 
 function PriorRatingScreen({ symptomId }: { symptomId: string }) {
   const [polarity, setPolarity] = useState<Polarity>("negative");
@@ -98,20 +99,18 @@ it("keeps a pending complete snapshot through language selection and retries wit
   const pending = new Promise<void>((_, rejectPromise) => { reject = rejectPromise; });
   const save = vi.spyOn(provider, "saveGroup").mockReturnValueOnce(pending);
   render(<AppProviders><TerminologyFixture /><SymptomGroupCreateScreen /></AppProviders>);
-  const name = screen.getByLabelText("Symptom name");
-  fireEvent.change(name, { target: { value: "כוח Strength" } });
-  fireEvent.change(screen.getByLabelText("Polarity"), { target: { value: "positive" } });
-  fireEvent.change(screen.getByLabelText("Strength of the positive experience"), { target: { value: "9" } });
-  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
+  await fillQuestionnaireTopic(0, "כוח Strength", "9", true);
+  const name = screen.getByText("כוח Strength");
+  await submitQuestionnaire();
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
   const submitted = structuredClone(save.mock.calls[0]![0]);
   expect(compositionRoot.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
   act(() => changeFixtureAlias("שלי Right <b>{nemar}</b>"));
   switchLanguage("he");
-  expect(screen.getByLabelText("שם הסימפטום")).toBe(name);
-  expect((name as HTMLInputElement).value).toBe("כוח Strength");
+  expect(screen.getByText("כוח Strength")).toBe(name);
+  expect(name.textContent).toBe("כוח Strength");
   await act(async () => { reject(new Error("Reconnect")); await pending.catch(() => {}); });
-  expect(screen.getByRole("group", { name: "פעולות זמינות" }).querySelectorAll("button")).toHaveLength(2);
+  expect(screen.getByRole("group", { name: "פעולות זמינות" }).querySelectorAll("button")).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "פתיחת הכלים" }));
   fireEvent.click(screen.getByRole("button", { name: "English" }));
   fireEvent.click(screen.getByRole("button", { name: "Try saving this list again" }));
@@ -136,17 +135,24 @@ it("preserves personal wording and explicit inline ratings across locales until 
   expect(save).not.toHaveBeenCalled();
   const symptomInput = screen.getByLabelText("Symptom name");
   fireEvent.change(symptomInput, { target: { value: "Neck צוואר" } });
-  fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "7" } });
-  fireEvent.change(screen.getByLabelText("Polarity"), { target: { value: "positive" } });
   switchLanguage("he");
-  act(() => changeFixtureAlias("שינוי Literal"));
   expect(screen.getByLabelText("שם הסימפטום")).toBe(symptomInput);
   expect((symptomInput as HTMLInputElement).value).toBe("Neck צוואר");
-  expect((screen.getByLabelText("עוצמת החוויה החיובית") as HTMLSelectElement).value).toBe("7");
+  switchLanguage("en");
+  await showQuestionnairePhase("rating");
+  fireEvent.click(within(screen.getByRole("group", { name: "Interference / suffering intensity" }))
+    .getByRole("button", { name: "7" }));
+  fireEvent.change(screen.getByLabelText("Polarity"), { target: { value: "positive" } });
+  const symptomName = screen.getByText("Neck צוואר");
+  switchLanguage("he");
+  act(() => changeFixtureAlias("שינוי Literal"));
+  expect(screen.getByText("Neck צוואר")).toBe(symptomName);
+  expect(within(screen.getByRole("group", { name: "עוצמת החוויה החיובית" }))
+    .getByRole("button", { name: "7" }).getAttribute("aria-pressed")).toBe("true");
   expect((screen.getByLabelText("קוטביות") as HTMLSelectElement).value).toBe("positive");
   expect(compositionRoot.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
   expect(save).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
+  await submitQuestionnaire();
   await waitFor(() => expect(compositionRoot.groupEngineStore.getSnapshot().activeGroupId).not.toBeNull());
   const groupId = compositionRoot.groupEngineStore.getSnapshot().activeGroupId!;
   const group = await compositionRoot.groupEngineActions.getGroup(groupId);

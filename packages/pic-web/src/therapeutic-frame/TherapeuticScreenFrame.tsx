@@ -20,11 +20,12 @@ export type TherapeuticScreenFrameProps = TherapeuticFrameProps & {
   allowInquiryReset?: boolean;
   questionnaireLocation?: QuestionnaireLocation;
   questionnaireContinue?: () => void;
+  questionnaireBack?: () => void;
 };
 
 /** One viewport plus sovereign utilities. Reset is explicitly enabled only by integrated screens. */
 export function TherapeuticScreenFrame({
-  utilities, allowInquiryReset = false, questionnaireLocation, questionnaireContinue, ...frameProps
+  utilities, allowInquiryReset = false, questionnaireLocation, questionnaireContinue, questionnaireBack, ...frameProps
 }: TherapeuticScreenFrameProps) {
   const { message } = useLocale();
   const draft = useAuthenticatedDraft();
@@ -37,7 +38,8 @@ export function TherapeuticScreenFrame({
       {...frameProps}
       navigation={questionnaireLocation ? <div className="flex flex-wrap gap-2"><button className={UTILITY_CONTROL} type="button"
         data-testid="questionnaire-back" disabled={navigation.state.waiting || busy || confirmation}
-        onClick={() => void navigation.actions.back(questionnaireLocation)}>{message("navigation.back").text}</button>
+        onClick={() => questionnaireBack ? questionnaireBack() : void navigation.actions.back(questionnaireLocation)}>
+        {message("navigation.back").text}</button>
         {questionnaireContinue ? <button className={UTILITY_CONTROL} type="button"
           disabled={navigation.state.waiting || busy || confirmation} onClick={questionnaireContinue}>
           {message("navigation.continue").text}</button> : null}</div> : null}

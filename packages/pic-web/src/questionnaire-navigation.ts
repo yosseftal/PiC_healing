@@ -63,6 +63,7 @@ export function createQuestionnaireNavigation(deps: {
     },
     go: navigate,
     show(location: QuestionnaireLocation) { update({ location, direction: "forward", recovery: false }); },
+    phaseChanged(direction: "forward" | "backward") { update({ direction, focus: null }); },
     clear(forward = false) { update({ location: null, recovery: false, direction: forward ? "forward" : "neutral" }); },
     showAdvisory(fresh = false) {
       update({ advisory: true, direction: "forward", ...(fresh ? { advisoryDismissed: false } : {}) });

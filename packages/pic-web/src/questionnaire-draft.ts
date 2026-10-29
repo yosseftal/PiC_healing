@@ -8,7 +8,10 @@ import type { QuestionnaireWebRecovery } from "./questionnaire-web-recovery";
 export interface TopicDraft { id: string; name: string; polarity: Polarity; intensity: Intensity | null }
 export interface CompletedTopic extends TopicDraft { intensity: Intensity }
 export interface QuestionnaireSubmission { title: string; rows: CompletedTopic[] }
+export type QuestionnairePhase = "listing" | "priority" | "rating";
 interface QuestionnaireDraft {
+  phase: QuestionnairePhase;
+  phaseRevision: number;
   owner: string | null;
   attempted: boolean;
   readOnly: boolean;
@@ -28,6 +31,7 @@ interface QuestionnaireDraft {
 }
 const blankTopic = (): TopicDraft => ({ id: crypto.randomUUID(), name: "", polarity: "negative", intensity: null });
 const emptyDraft = (): QuestionnaireDraft => ({
+  phase: "listing", phaseRevision: 0,
   owner: null,
   attempted: false, readOnly: false, storageUnavailable: false,
   title: "", rows: [blankTopic()], existing: null, revising: false, reviewing: false, answer: null,
@@ -47,6 +51,8 @@ export function createQuestionnaireDraft(deps: {
   getGroup(id: string): Promise<SymptomGroup | null>;
   continueExisting(): void;
   editExisting(): void;
+  phaseChanged(direction: "forward" | "backward"): void;
+  settlePhase(direction: "forward" | "backward"): Promise<boolean>;
   reviewRevision(): void;
   revisionCommitted(group: SymptomGroup): void;
   revisionIdentity(): () => void;
@@ -132,10 +138,11 @@ export function createQuestionnaireDraft(deps: {
         deps.jointResponded(response);
       }));
     },
-    async beginEdit() {
+    async beginEdit(phase: QuestionnairePhase = "listing") {
       if (state.busy) return false;
       if (state.revising) {
         if (!identityCurrent()) return false;
+        update({ phase, phaseRevision: state.phaseRevision + 1 });
         deps.editExisting(); return true;
       }
       const id = deps.activeGroup();
@@ -150,7 +157,7 @@ export function createQuestionnaireDraft(deps: {
         if (group === null) throw new Error("Group is unavailable");
         revisionIdentity = check;
         update({ owner: deps.owner(), existing: group, title: group.name, rows: group.symptoms.map((row) => ({ ...row })),
-          revising: true, reviewing: false, answer: existingAnswer(group) });
+          revising: true, reviewing: false, answer: existingAnswer(group), phase, phaseRevision: state.phaseRevision + 1 });
         deps.editExisting();
       }, false);
     },
@@ -187,19 +194,46 @@ export function createQuestionnaireDraft(deps: {
       } catch { return false; }
       finally { if (token === revision) update({ busy: false }); }
     },
-    setTitle(title: string) { if (editable()) update({ title, owner: deps.owner() }); },
+    async nextPhase() {
+      if (!editable() || state.phase === "rating") return false;
+      if (state.rows.length === 0 || state.rows.some((row) => !row.name.trim())) {
+        update({ invalid: true }); return false;
+      }
+      const epoch = state.phaseRevision;
+      const check = deps.captureAccess();
+      if (!await deps.settlePhase("forward") || !editable() || epoch !== state.phaseRevision) return false;
+      try { check(); } catch { return false; }
+      update({ phase: state.phase === "listing" ? "priority" : "rating",
+        phaseRevision: state.phaseRevision + 1, invalid: false });
+      deps.phaseChanged("forward");
+      return true;
+    },
+    async backPhase() {
+      if (!identityCurrent() || state.busy || state.recovery || state.phase === "listing") return false;
+      const epoch = state.phaseRevision;
+      const check = deps.captureAccess();
+      if (!await deps.settlePhase("backward") || !identityCurrent() || epoch !== state.phaseRevision) return false;
+      try { check(); } catch { return false; }
+      update({ phase: state.phase === "rating" ? "priority" : "listing",
+        phaseRevision: state.phaseRevision + 1, invalid: false });
+      deps.phaseChanged("backward");
+      return true;
+    },
+    setTitle(title: string) { if (editable() && state.phase === "listing") update({ title, owner: deps.owner() }); },
     edit(id: string, patch: Partial<Omit<TopicDraft, "id">>) {
-      if (editable() && !state.existing?.symptoms.some((row) => row.id === id))
+      const allowed = state.phase === "listing" ? Object.keys(patch).every((key) => key === "name") :
+        state.phase === "rating" && Object.keys(patch).every((key) => key === "polarity" || key === "intensity");
+      if (allowed && editable() && !state.existing?.symptoms.some((row) => row.id === id))
         update({ owner: deps.owner(), answer: null, rows: state.rows.map((row) => row.id === id ? { ...row, ...patch } : row) });
     },
     add() {
-      if (!editable()) return null;
+      if (!editable() || state.phase !== "listing") return null;
       const row = blankTopic();
       update({ rows: [...state.rows, row], answer: null });
       return row.id;
     },
     move(id: string, offset: -1 | 1) {
-      if (!editable()) return;
+      if (!editable() || state.phase === "listing") return;
       const from = state.rows.findIndex((row) => row.id === id);
       const to = from + offset;
       if (from < 0 || to < 0 || to >= state.rows.length) return;
@@ -231,6 +265,7 @@ export function createQuestionnaireDraft(deps: {
         update({ invalid: true });
         return Promise.resolve(false);
       }
+      if (state.phase !== "rating" || state.rows.length === 0) return Promise.resolve(false);
       const rows: CompletedTopic[] = [];
       for (const row of state.rows) {
         if (state.existing?.symptoms.some((old) => old.id === row.id)) { rows.push(row as CompletedTopic); continue; }
@@ -273,24 +308,28 @@ export function createQuestionnaireDraft(deps: {
     /** Old event handlers keep their generation and cannot operate on a replacement inquiry. */
     actionsFor(generation: number) {
       const access = deps.captureAccess();
+      const phaseRevision = state.phaseRevision;
       const current = () => {
         if (generation !== inquiryGenerationStore.getSnapshot() || deps.blocked() || state.readOnly) return false;
         try { access(); return true; } catch { return false; }
       };
+      const inPhase = () => current() && phaseRevision === state.phaseRevision;
       return {
         respondJoint: (response: "yes" | "no" | "finalize") => current() ?
           actions.respondJoint(response) : Promise.resolve(false),
-        beginEdit: () => current() ? actions.beginEdit() : Promise.resolve(false),
+        beginEdit: (phase?: QuestionnairePhase) => current() ? actions.beginEdit(phase) : Promise.resolve(false),
         answer: (answer: JointTreatmentMuscleTestResult) => current() ? actions.answer(answer) : Promise.resolve(false),
         reviewConflict: () => current() ? actions.reviewConflict() : Promise.resolve(false),
-        setTitle: (title: string) => { if (current()) actions.setTitle(title); },
-        edit: (id: string, patch: Partial<Omit<TopicDraft, "id">>) => { if (current()) actions.edit(id, patch); },
-        add: () => current() ? actions.add() : null,
-        move: (id: string, offset: -1 | 1) => { if (current()) actions.move(id, offset); },
+        nextPhase: () => inPhase() && actions.nextPhase(),
+        backPhase: () => inPhase() && actions.backPhase(),
+        setTitle: (title: string) => { if (inPhase()) actions.setTitle(title); },
+        edit: (id: string, patch: Partial<Omit<TopicDraft, "id">>) => { if (inPhase()) actions.edit(id, patch); },
+        add: () => inPhase() ? actions.add() : null,
+        move: (id: string, offset: -1 | 1) => { if (inPhase()) actions.move(id, offset); },
         load: () => current() ? actions.load() : Promise.resolve(false),
         loadAnswer: () => current() ? actions.loadAnswer() : Promise.resolve(),
         retry: () => current() ? actions.retry() : Promise.resolve(false),
-        finish: () => current() ? actions.finish() : Promise.resolve(false),
+        finish: () => inPhase() ? actions.finish() : Promise.resolve(false),
       };
     },
   };

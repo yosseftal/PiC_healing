@@ -1,4 +1,4 @@
-import { enterQuestionnaire } from "./questionnaire-entry";
+import { chooseInitialIntensity, enterRating, enterQuestionnaire } from "./questionnaire-entry";
 import { expect, test } from "@playwright/test";
 import type { SymptomGroup } from "pic-engine";
 import { installJourneyTransport } from "./wave12-transport";
@@ -13,11 +13,14 @@ for (const locale of ["he", "en"] as const) {
     await page.goto(`/tests/wave12-journey.fixture.html?locale=${locale}`);
     await enterQuestionnaire(page, locale);
     const rows = page.getByTestId("questionnaire-row");
-    for (const [index, name, intensity] of [[0, "Back גב", "9"], [1, "Neck צוואר", "3"], [2, "Sleep שינה", "1"]] as const) {
+    for (const [index, name] of [[0, "Back גב", "9"], [1, "Neck צוואר", "3"], [2, "Sleep שינה", "1"]] as const) {
       if (index) await page.getByTestId("add-symptom-action").click();
       await rows.nth(index).getByLabel(he ? "שם הסימפטום" : "Symptom name", { exact: true }).fill(name);
-      await rows.nth(index).getByLabel(he ? "עוצמת הפרעה / סבל" : "Interference / suffering intensity", { exact: true })
-        .selectOption(intensity);
+
+    }
+    await enterRating(page);
+    for (const [index, intensity] of ["9", "3", "1"].entries()) {
+      await chooseInitialIntensity(rows.nth(index), he ? "עוצמת הפרעה / סבל" : "Interference / suffering intensity", intensity);
     }
     await page.getByTestId("finish-symptom-addition").click();
     await page.getByTestId("muscle-test-yes").click();

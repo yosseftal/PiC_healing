@@ -1,3 +1,4 @@
+import { chooseInitialIntensity, enterRating } from "./questionnaire-entry";
 import { expect, test } from "@playwright/test";
 import { installJourneyTransport } from "./wave12-transport";
 
@@ -17,7 +18,8 @@ test("production Finish returns explicitly and preserves the three shared source
   await expect(start.or(topic)).toBeVisible();
   if (await start.count()) await start.click();
   await topic.fill("Production routing fixture");
-  await page.getByLabel("Interference / suffering intensity", { exact: true }).selectOption("4");
+  await enterRating(page);
+  await chooseInitialIntensity(page, "Interference / suffering intensity", "4");
   await page.getByTestId("finish-symptom-addition").click();
   await page.getByTestId("muscle-test-yes").click();
   await page.getByTestId("confirm-group-summary").click();

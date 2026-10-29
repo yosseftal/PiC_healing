@@ -13,7 +13,7 @@ The dependent W13-09 AC-01 also remains unchecked as an accepted scope exception
 
 ## W13-R refinement suite
 
-Published 2026-10-29 against audited baseline `6152e16`. Status: **ready-for-agent documentation; not implemented**.
+Published 2026-10-29 against audited baseline `6152e16`. Status: **W13-R01 closed for local scope; W13-R02 is next**.
 The approved audit is the preceding conversation report (`wave-13-audit`); it is not a separate repository artifact.
 The refinement replaces the combined entry/rating flow with Listing → Priority → Rating and preserves engine contracts.
 Original ticket closures and evidence above remain historical; they do not certify this refinement.
@@ -108,3 +108,14 @@ Use the [relocation ledger](../RELOCATION.md) to resolve old paths from code com
 
 - [W13-R execution seam map](audits/w13-r-execution-seam-map.md)
 - All six ticket spawn briefs are under `briefs/`, using the corresponding refinement ticket filename.
+
+## Current verification authority (2026-10-29)
+
+The user subsequently directed: skip remote network authentication tests for now and proceed with local mounted
+application suites and local browser tests inside `packages/pic-web`. Record unavailable remote integration gates
+as unresolved verification requirements in each Resolution. Do not request a signup address or run remote suites.
+This later directive supersedes the original full-root/remote execution gate for the current implementation pass.
+Local implementation completion does not certify remote integration or overall product readiness.
+
+- [W13-R01 verification and independent review](audits/w13-r01-verification-and-review.md)
+- [W13-R01 verified checkpoint and R02 entry](handoffs/w13-r01-checkpoint.md)

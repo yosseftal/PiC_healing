@@ -1,4 +1,4 @@
-import { enterQuestionnaire } from "./questionnaire-entry";
+import { chooseInitialIntensity, enterRating, enterQuestionnaire } from "./questionnaire-entry";
 import { expect, test, type Page } from "@playwright/test";
 import type { GuestSessionGateState, PlayerSession, SymptomGroup } from "pic-engine";
 import { installJourneyTransport } from "./wave12-transport";
@@ -49,8 +49,9 @@ async function createInquiry(page: Page, locale: Locale, groupName: string, symp
   const text = copy[locale];
   await page.getByLabel(text.group, { exact: true }).fill(groupName);
   await page.getByLabel(text.symptom, { exact: true }).fill(symptomName);
+  await enterRating(page);
   await page.getByLabel(text.polarity, { exact: true }).selectOption("positive");
-  await page.getByLabel(text.intensity, { exact: true }).selectOption("8");
+  await chooseInitialIntensity(page, text.intensity, "8");
   await expect(page.getByTestId("revealed-prior-rating")).toHaveCount(0);
   await expect(page.getByTestId("questionnaire-row")).toHaveCount(1);
   await expect(page.getByTestId("symptom-count")).toHaveCount(0);

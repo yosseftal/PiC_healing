@@ -1,4 +1,4 @@
-import { enterQuestionnaire } from "./questionnaire-entry";
+import { enterRating, enterQuestionnaire } from "./questionnaire-entry";
 import { expect, test, type Page } from "@playwright/test";
 
 const copy = {
@@ -51,7 +51,7 @@ for (const locale of ["he", "en"] as const) {
   const other = locale === "he" ? "en" : "he";
   for (const viewport of [
     { width: 320, height: 568 }, { width: 390, height: 844 },
-    { width: 768, height: 1024 }, { width: 1440, height: 900 },
+    { width: 768, height: 1024 }, { width: 1280, height: 720 }, { width: 1440, height: 900 },
   ]) {
     test(`${locale} creation preserves names and rating drafts in one phone frame at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport);
@@ -70,28 +70,32 @@ for (const locale of ["he", "en"] as const) {
       await expect(changedName).toHaveAttribute("dir", "auto");
       const symptom = page.getByRole("textbox", { name: copy[other].symptom });
       await symptom.fill("Neck צוואר");
+      await enterRating(page);
       await page.getByLabel(copy[other].polarity).selectOption("positive");
-      const slider = page.getByLabel(copy[other].initial);
-      await slider.focus();
-      await page.keyboard.press("End");
-      await expect(slider).toHaveValue("10");
-      const symptomNode = await symptom.elementHandle();
+      const ten = page.getByRole("group", { name: copy[other].initial, exact: true })
+        .getByRole("button", { name: "10", exact: true });
+      await ten.focus();
+      await page.keyboard.press("Enter");
+      await expect(ten).toHaveAttribute("aria-pressed", "true");
+      const symptomNode = await page.getByTestId("questionnaire-row").elementHandle();
       const card = page.getByRole("region", { name: copy[other].card });
       await card.evaluate((node) => { node.scrollTop = 40; });
       const scroll = await card.evaluate((node) => node.scrollTop);
       if (viewport.width === 320) expect(scroll).toBe(40);
       await selectLanguage(page, other, locale);
-      const changedSymptom = page.getByRole("textbox", { name: copy[locale].symptom });
+      const changedSymptom = page.getByTestId("questionnaire-row");
       expect(await changedSymptom.evaluate((node, original) => node === original, symptomNode)).toBe(true);
-      await expect(changedSymptom).toHaveValue("Neck צוואר");
+      await expect(changedSymptom).toContainText("Neck צוואר");
       await expect(page.getByLabel(copy[locale].polarity)).toHaveValue("positive");
-      await expect(page.getByLabel(copy[locale].initial)).toHaveValue("10");
+      await expect(page.getByRole("group", { name: copy[locale].initial, exact: true })
+        .getByRole("button", { name: "10", exact: true }))
+        .toHaveAttribute("aria-pressed", "true");
       expect(await page.getByRole("region", { name: copy[locale].card }).evaluate((node) => node.scrollTop)).toBe(scroll);
       await checkContainment(page, viewport.width, viewport.height);
       await expect(page.locator("#root")).toHaveAttribute("data-action-calls", "0");
       await expect(page.getByTestId("finish-symptom-addition")).toBeVisible();
       await expect(page.getByTestId("symptom-count")).toHaveCount(0);
-      await expect(page.getByRole("group", { name: copy[locale].actions }).getByRole("button")).toHaveCount(2);
+      await expect(page.getByRole("group", { name: copy[locale].actions }).getByRole("button")).toHaveCount(1);
       await checkContainment(page, viewport.width, viewport.height);
       await page.getByTestId("finish-symptom-addition").click();
       await expect(page.getByTestId("muscle-test-yes")).toBeVisible();

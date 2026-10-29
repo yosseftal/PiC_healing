@@ -2,6 +2,7 @@
 import { createElement } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { showQuestionnairePhase } from "./questionnaire-test-helpers";
 import { createClient } from "@supabase/supabase-js";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs(); localStorage.clear(); sessionStorage.clear(); });
@@ -20,7 +21,8 @@ for (const location of ["group-summary", "pick-treatment"] as const) {
     vi.resetModules();
     const first = await boot();
     fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Actual unanswered topic" } });
-    fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "4" } });
+    await showQuestionnairePhase("rating");
+    fireEvent.click(screen.getByRole("button", { name: "4" }));
     fireEvent.click(screen.getByTestId("finish-symptom-addition"));
     await screen.findByRole("button", { name: "No" });
     const id = first.root.groupEngineStore.getSnapshot().activeGroupId!;
@@ -60,11 +62,15 @@ it("restores unsubmitted Guest fields after reload without creating a group", as
   vi.resetModules();
   const first = await boot();
   fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Pending before reload" } });
-  fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "7" } });
+  await showQuestionnairePhase("rating");
+  fireEvent.click(screen.getByRole("button", { name: "7" }));
   first.view.unmount(); vi.resetModules();
   const second = await boot();
   expect(screen.getByLabelText("Symptom name")).toHaveProperty("value", "Pending before reload");
-  expect(screen.getByLabelText("Interference / suffering intensity")).toHaveProperty("value", "7");
+  expect(screen.queryByLabelText("Polarity")).toBeNull();
+  expect(second.root.questionnaire.store.getSnapshot().rows[0]?.intensity).toBe(7);
+  await showQuestionnairePhase("rating");
+  expect(screen.getByRole("button", { name: "7" }).getAttribute("aria-pressed")).toBe("true");
   expect(second.root.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
 });
 
@@ -72,7 +78,8 @@ it("keeps saved Guest records on their existing recovery path", async () => {
   vi.resetModules();
   const first = await boot();
   fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Saved Guest topic" } });
-  fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "4" } });
+  await showQuestionnairePhase("rating");
+  fireEvent.click(screen.getByRole("button", { name: "4" }));
   fireEvent.click(screen.getByTestId("finish-symptom-addition"));
   fireEvent.click(await screen.findByTestId("muscle-test-no"));
   await screen.findByTestId("split-advisory");
@@ -136,7 +143,8 @@ it("shows an uncertain Guest submission read-only after reload and never reconst
   vi.resetModules();
   const first = await boot();
   fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Uncertain saved topic" } });
-  fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "7" } });
+  await showQuestionnairePhase("rating");
+  fireEvent.click(screen.getByRole("button", { name: "7" }));
   const provider = first.root.repositoryPort.getProvider();
   const save = provider.saveGroup.bind(provider);
   vi.spyOn(provider, "saveGroup").mockImplementationOnce(async (group) => {
@@ -159,7 +167,8 @@ it("retains input and refuses a write when an older editable envelope cannot be 
   vi.resetModules();
   const { root } = await boot();
   fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Keep before storage failure" } });
-  fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "5" } });
+  await showQuestionnairePhase("rating");
+  fireEvent.click(screen.getByRole("button", { name: "5" }));
   const set = Storage.prototype.setItem;
   const remove = Storage.prototype.removeItem;
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
@@ -174,7 +183,7 @@ it("retains input and refuses a write when an older editable envelope cannot be 
   fireEvent.click(screen.getByTestId("finish-symptom-addition"));
   await screen.findByText("Open utilities to try again.");
   expect(write).not.toHaveBeenCalled();
-  expect(screen.getByLabelText("Symptom name")).toHaveProperty("value", "Keep before storage failure");
+  expect(screen.getByText("Keep before storage failure")).toBeTruthy();
   vi.restoreAllMocks();
   fireEvent.click(screen.getByTestId("finish-symptom-addition"));
   await screen.findByRole("button", { name: "Yes" });

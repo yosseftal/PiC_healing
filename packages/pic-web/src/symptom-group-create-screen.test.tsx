@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AppProviders } from "./app-providers";
 import { compositionRoot } from "./composition-root";
 import { RatingControl } from "./RatingControl";
 import { SymptomGroupCreateScreen } from "./SymptomGroupCreateScreen";
 import { resetGuestFlowFactsForTest } from "./guest-flow-facts";
+import { showQuestionnairePhase, submitQuestionnaire } from "./questionnaire-test-helpers";
 
 beforeEach(() => localStorage.setItem("pic-web.locale.v1", "en"));
 
@@ -24,19 +25,22 @@ function renderCreateScreen() {
 }
 
 describe("SymptomGroupCreateScreen", () => {
-  it("keeps unified editable rows local until a complete atomic Finish", async () => {
+  it("keeps three-phase responses local until a complete atomic Finish", async () => {
     renderCreateScreen();
     expect(screen.getByLabelText("List name (optional)")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Neck Pain" } });
-    fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "1" } });
     fireEvent.click(screen.getByTestId("add-symptom-action"));
     expect(screen.getAllByLabelText("Symptom name")).toHaveLength(2);
     expect(compositionRoot.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
     expect(screen.queryByTestId("symptom-count")).toBeNull();
     fireEvent.change(screen.getAllByLabelText("Symptom name")[1]!, { target: { value: "Strength" } });
+    await showQuestionnairePhase("rating");
+    fireEvent.click(within(screen.getAllByRole("group", { name: "Interference / suffering intensity" })[0]!)
+      .getByRole("button", { name: "1" }));
     fireEvent.change(screen.getAllByLabelText("Polarity")[1]!, { target: { value: "positive" } });
-    fireEvent.change(screen.getByLabelText("Strength of the positive experience"), { target: { value: "10" } });
-    fireEvent.click(screen.getByTestId("finish-symptom-addition"));
+    fireEvent.click(within(screen.getByRole("group", { name: "Strength of the positive experience" }))
+      .getByRole("button", { name: "10" }));
+    await submitQuestionnaire();
     await waitFor(() => expect(compositionRoot.groupEngineStore.getSnapshot().activeGroupId).not.toBeNull());
     const group = await compositionRoot.groupEngineActions.getGroup(
       compositionRoot.groupEngineStore.getSnapshot().activeGroupId!,

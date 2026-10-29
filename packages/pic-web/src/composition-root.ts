@@ -404,6 +404,9 @@ const questionnaire = createQuestionnaireDraft({
     );
   },
   editExisting: () => questionnaireNavigation.show("create-group"),
+  phaseChanged: (direction) => questionnaireNavigation.phaseChanged(direction),
+  settlePhase: (direction) => questionnaireNavigation.go("create-group", direction,
+    questionnaireNavigation.store.getSnapshot().advisory),
   reviewRevision: () => questionnaireNavigation.showQuestion(),
   revisionCommitted: (group) => {
     guestFlowFacts.setGuestFlowSummaryAcknowledged(false);

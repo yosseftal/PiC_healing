@@ -1,3 +1,4 @@
+import { chooseInitialIntensity, confirmOrder, enterRating, reviewPriorities } from "./questionnaire-entry";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { GuestSessionGateState, PlayerSession, SymptomGroup } from "pic-engine";
 import { installJourneyTransport } from "./wave12-transport";
@@ -55,12 +56,10 @@ async function rowIds(page: Page): Promise<string[]> {
   return page.getByTestId("questionnaire-row").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-topic-id")!));
 }
 
-async function fillTopic(row: Locator, locale: Locale, name: string, polarity: "positive" | "negative", score: string) {
+async function rateTopic(row: Locator, locale: Locale, polarity: "positive" | "negative", score: string) {
   const text = copy[locale];
-  await row.getByLabel(text.name, { exact: true }).fill(name);
   await row.getByLabel(text.polarity, { exact: true }).selectOption(polarity);
-  await row.getByLabel(polarity === "positive" ? text.positiveIntensity : text.negativeIntensity, { exact: true })
-    .selectOption(score);
+  await chooseInitialIntensity(row, polarity === "positive" ? text.positiveIntensity : text.negativeIntensity, score);
 }
 
 async function selectLocale(page: Page, locale: Locale) {
@@ -136,9 +135,8 @@ for (const locale of ["he", "en"] as const) {
       await titleInput.fill(title);
       const first = page.getByTestId("questionnaire-row").first();
       const firstDraftId = (await rowIds(page))[0]!;
-      const initialIntensity = first.getByLabel(text.negativeIntensity, { exact: true });
-      await expect(initialIntensity).toHaveValue("");
-      await expect(initialIntensity.locator('option[value="0"]')).toHaveCount(0);
+      const initialIntensity = first.getByRole("group", { name: text.negativeIntensity, exact: true });
+      await expect(initialIntensity).toHaveCount(0);
       await first.getByLabel(text.name, { exact: true }).fill(names[1]!);
       const beforeGuide = await rawGuest(page);
       await page.getByRole("button", { name: text.open, exact: true }).click();
@@ -148,7 +146,7 @@ for (const locale of ["he", "en"] as const) {
       await expect(page.getByTestId("education-guide-trigger")).toBeFocused();
       expect(await rowIds(page)).toEqual([firstDraftId]);
       await expect(first.getByLabel(text.name, { exact: true })).toHaveValue(names[1]!);
-      await expect(initialIntensity).toHaveValue("");
+      await expect(initialIntensity).toHaveCount(0);
       await expect(titleInput).toHaveValue(title);
       expect(await rawGuest(page)).toBe(beforeGuide);
       await page.keyboard.press("Escape");
@@ -157,18 +155,23 @@ for (const locale of ["he", "en"] as const) {
       expect(await rowIds(page)).toEqual([firstDraftId]);
       await selectLocale(page, locale);
       await expect(first.getByLabel(text.name, { exact: true })).toHaveValue(names[1]!);
-      await fillTopic(first, locale, names[1]!, "negative", "1");
+
       await page.getByTestId("add-symptom-action").click();
       const second = page.getByTestId("questionnaire-row").nth(1);
       const secondDraftId = (await rowIds(page))[1]!;
       expect(secondDraftId).not.toBe(firstDraftId);
-      await expect(second.getByLabel(text.negativeIntensity, { exact: true })).toHaveValue("");
-      await fillTopic(second, locale, names[0]!, "positive", "10");
+      await expect(second.getByRole("group", { name: text.negativeIntensity, exact: true })).toHaveCount(0);
+      await second.getByLabel(text.name, { exact: true }).fill(names[0]!);
+      await reviewPriorities(page);
       const move = second.getByRole("button", { name: text.up, exact: true });
       await move.focus();
       await page.keyboard.press("Enter");
       expect(await rowIds(page)).toEqual([secondDraftId, firstDraftId]);
       expect(await rawGuest(page)).toBe(beforeGuide);
+      await confirmOrder(page);
+      await expect(page.getByTestId("questionnaire-row").first().getByRole("button", { name: "0", exact: true })).toHaveCount(0);
+      await rateTopic(page.getByTestId("questionnaire-row").first(), locale, "positive", "10");
+      await rateTopic(page.getByTestId("questionnaire-row").nth(1), locale, "negative", "1");
       await page.getByTestId("finish-symptom-addition").click();
       await expect(page.getByTestId("muscle-test-yes")).toBeVisible();
       const initialGroup = await group(page);
@@ -196,7 +199,11 @@ for (const locale of ["he", "en"] as const) {
       const third = page.getByTestId("questionnaire-row");
       const thirdId = (await rowIds(page))[0]!;
       expect(new Set([secondId, firstId, thirdId]).size).toBe(3);
-      await fillTopic(third, locale, names[2]!, "negative", "4");
+      await third.getByLabel(text.name, { exact: true }).fill(names[2]!);
+      await enterRating(page);
+      await rateTopic(third, locale, "negative", "4");
+      await page.getByTestId("questionnaire-back").click();
+      await page.getByTestId("questionnaire-back").click();
       await page.getByTestId("questionnaire-back").click();
       await expect(page.getByTestId("questionnaire-preparation")).toBeVisible();
       expect(await group(page)).toEqual(answered);
@@ -204,7 +211,9 @@ for (const locale of ["he", "en"] as const) {
       await expect(third).toBeVisible();
       expect(await rowIds(page)).toEqual([thirdId]);
       await expect(third.getByLabel(text.name, { exact: true })).toHaveValue(names[2]!);
-      await expect(third.getByLabel(text.negativeIntensity, { exact: true })).toHaveValue("4");
+      await expect(third.getByRole("group", { name: text.negativeIntensity, exact: true })).toHaveCount(0);
+      await enterRating(page);
+      await expect(third.getByRole("button", { name: "4", exact: true })).toHaveAttribute("aria-pressed", "true");
       await page.getByTestId("finish-symptom-addition").click();
       await expect(page.getByTestId("muscle-test-no")).toBeVisible();
       await expect(page.getByTestId("split-advisory")).toHaveCount(0);

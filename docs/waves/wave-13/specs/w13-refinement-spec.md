@@ -2,11 +2,19 @@
 
 **Date:** 2026-10-28 (Asia/Jerusalem).
 **Publication completed:** 2026-10-29 (Asia/Jerusalem).
-**Status:** ready-for-agent — specification and ticket generation authorized; implementation is not started.
+**Status:** W13-R01 implemented for local scope; W13-R02 through W13-R06 remain to execute.
 **Baseline:** `6152e16`.
 **Source:** the approved Audit & Delta Report, referred to in the conversation as `wave-13-audit`.
 **Publication:** local specification and six local tickets, as explicitly requested.
 **Suite:** [Refinement tickets and DAG](../INDEX.md#w13-r-refinement-suite).
+
+## Current verification authority (2026-10-29)
+
+The user subsequently directed: skip remote network authentication tests for now and proceed with local mounted
+application suites and local browser tests inside `packages/pic-web`. Record unavailable remote integration gates
+as unresolved verification requirements in each Resolution. Do not request a signup address or run remote suites.
+This later directive supersedes the original full-root/remote execution gate for the current implementation pass.
+Local implementation completion does not certify remote integration or overall product readiness.
 
 ## Problem Statement
 

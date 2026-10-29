@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-20 (Asia/Jerusalem).
 **Updated:** 2026-10-29 (Asia/Jerusalem).
-**Status:** W13-R01 through W13-R06 ready-for-agent documentation; implementation not started.
+**Status:** W13-R01 done for local scope; W13-R02 is next, followed by W13-R03 through W13-R06.
 W13-01 through W13-09 remain closed for the original approved implementation scope.
 W13-07 AC-01 and current Wave 13 manual QA remain explicitly pending under the accepted scope decisions.
 W13-09's dependent AC-01 remains unchecked as an accepted scope exception, not a passed upstream criterion.
@@ -21,7 +21,7 @@ The six W13-R tickets below are a separate refinement suite. Original tickets ar
 [Refinement specification](../specs/w13-refinement-spec.md) · [Refinement DAG](../INDEX.md#w13-r-refinement-suite)
 
 Published 2026-10-29 against audited baseline `6152e16`, using the approved conversation audit (`wave-13-audit`).
-All six tickets are **ready-for-agent** documents with no implementation or test evidence claimed.
+W13-R01 is done for local scope; W13-R02 is next. Subsequent tickets await their serial prerequisites.
 Implementation authorized by the current 2026-10-29 user charter; execute R01 through R06 in serial order.
 All implementation scope is inside `packages/pic-web`; ticket Resolution and index evidence are documentation exceptions.
 
@@ -180,3 +180,11 @@ Preflight and the suite were approved. The user's unified-row refinement superse
 Complete each atomic ticket, run the specified gates, record every AC in Resolution and commit before proceeding.
 At context capacity, stop with a clean verified checkpoint and state the exact next ticket and remaining gates.
 Content deletion and existing-row deletion remain prohibited without target-specific approval.
+
+## Current verification authority (2026-10-29)
+
+The user subsequently directed: skip remote network authentication tests for now and proceed with local mounted
+application suites and local browser tests inside `packages/pic-web`. Record unavailable remote integration gates
+as unresolved verification requirements in each Resolution. Do not request a signup address or run remote suites.
+This later directive supersedes the original full-root/remote execution gate for the current implementation pass.
+Local implementation completion does not certify remote integration or overall product readiness.

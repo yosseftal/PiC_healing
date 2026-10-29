@@ -1,4 +1,4 @@
-import { enterQuestionnaire } from "./questionnaire-entry";
+import { chooseInitialIntensity, enterRating, enterQuestionnaire } from "./questionnaire-entry";
 import { expect, test } from "@playwright/test";
 
 for (const locale of ["en", "he"] as const) {
@@ -46,7 +46,8 @@ for (const locale of ["en", "he"] as const) {
       // A complete questionnaire snapshot is the first domain write.
       await input.fill("Next inquiry");
       await page.getByLabel(en ? "Symptom name" : "שם הסימפטום", { exact: true }).fill("Neck");
-      await page.getByLabel(en ? "Interference / suffering intensity" : "עוצמת הפרעה / סבל").selectOption("5");
+      await enterRating(page);
+      await chooseInitialIntensity(page, en ? "Interference / suffering intensity" : "עוצמת הפרעה / סבל", "5");
       await page.getByTestId("finish-symptom-addition").click();
       await expect(page.getByTestId("muscle-test-yes")).toBeVisible();
       expect(await page.evaluate(() => localStorage.getItem("pic:guest-repository:v1"))).not.toBeNull();

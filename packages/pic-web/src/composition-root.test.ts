@@ -782,10 +782,15 @@ it("retains the frozen revision across authority renewal and retries under the s
   await root.groupEngineActions.rate(original, { intensity: 4 });
   await root.groupEngineActions.setJointTreatmentMuscleTest(groupId, "together");
   await root.groupEngineActions.finalizeGroup(groupId);
-  const actions = root.questionnaire.actionsFor(inquiryGenerationStore.getSnapshot());
-  expect(await actions.beginEdit()).toBe(true);
-  const added = actions.add()!;
-  actions.edit(added, { name: "Retained", intensity: 8, polarity: "positive" });
+  const currentActions = () => root.questionnaire.actionsFor(inquiryGenerationStore.getSnapshot());
+  expect(await currentActions().beginEdit()).toBe(true);
+  const listing = currentActions();
+  const added = listing.add()!;
+  listing.edit(added, { name: "Retained" });
+  expect(await listing.nextPhase()).toBe(true);
+  expect(await currentActions().nextPhase()).toBe(true);
+  const actions = currentActions();
+  actions.edit(added, { intensity: 8, polarity: "positive" });
   expect(await actions.finish()).toBe(true);
   const commit = port.commitMembershipRevision.bind(port);
   const writes = vi.spyOn(port, "commitMembershipRevision").mockImplementationOnce(async (input) => {

@@ -1,4 +1,4 @@
-import { enterQuestionnaire } from "./questionnaire-entry";
+import { chooseInitialIntensity, enterRating, enterQuestionnaire } from "./questionnaire-entry";
 import { expect, test } from "@playwright/test";
 
 for (const locale of ["he", "en"] as const) for (const reduced of [false, true]) {
@@ -14,13 +14,19 @@ for (const locale of ["he", "en"] as const) for (const reduced of [false, true])
       const score = he ? "עוצמת הפרעה / סבל" : "Interference / suffering intensity";
       const back = active.getByTestId("questionnaire-back");
       await active.getByLabel(name).fill("Pending צוואר");
-      await active.getByLabel(score).selectOption("8");
-      await active.getByLabel(score).focus();
+      await enterRating(page);
+      await chooseInitialIntensity(active, score, "8");
+      await active.getByRole("button", { name: "8", exact: true }).focus();
+      await back.click();
+      await expect(active.getByTestId("symptom-add-step")).toHaveAttribute("data-phase", "priority");
+      await back.click();
+      await expect(active.getByTestId("symptom-add-step")).toHaveAttribute("data-phase", "listing");
+      await active.getByLabel(name).focus();
       await back.focus(); await page.keyboard.press("Enter");
       await expect(active.getByTestId("questionnaire-preparation")).toBeVisible();
       await active.getByRole("button", { name: he ? "חזרה לשאלון" : "Return to questionnaire" }).focus();
       await page.keyboard.press("Enter");
-      await expect(active.getByLabel(score)).toBeFocused();
+      await expect(active.getByLabel(name)).toBeFocused();
       await expect(active.getByLabel(name)).toHaveValue("Pending צוואר");
       await page.setViewportSize({ width: 320, height: 420 });
       await active.getByRole("button", { name: he ? "פתיחת הכלים" : "Open utilities" }).click();
@@ -30,7 +36,10 @@ for (const locale of ["he", "en"] as const) for (const reduced of [false, true])
       await active.getByRole("button", { name: he ? "Open utilities" : "פתיחת הכלים" }).click();
       await page.getByRole("button", { name: he ? "עברית" : "English", exact: true }).click();
       await page.getByRole("button", { name: he ? "סגירת הכלים" : "Close utilities" }).click();
-      await expect(active.getByLabel(score)).toHaveValue("8");
+      await enterRating(page);
+      await expect(active.getByRole("group", { name: score, exact: true })
+        .getByRole("button", { name: "8", exact: true }))
+        .toHaveAttribute("aria-pressed", "true");
       await page.setViewportSize({ width: 320, height: 568 });
       await active.getByTestId("finish-symptom-addition").click();
       await expect(active.getByTestId("muscle-test-no")).toBeVisible();

@@ -1,3 +1,4 @@
+import { enterRating } from "./questionnaire-entry";
 import { expect, test, type Locator } from "@playwright/test";
 import { expectReadable } from "./palette-contrast";
 
@@ -31,7 +32,7 @@ test("form inputs expose boundaries and focus while native rating controls remai
   const groupName = page.getByRole("textbox", { name: "List name (optional)" });
   await expectInputAffordance(groupName);
   await groupName.fill("Grounding");
-  const confirm = page.getByRole("button", { name: "Finish and continue" });
+  const confirm = page.getByTestId("finish-symptom-addition");
   await expectReadable(confirm, true);
   await confirm.hover();
   await expectReadable(confirm, true);
@@ -42,12 +43,16 @@ test("form inputs expose boundaries and focus while native rating controls remai
   await page.keyboard.up("Space");
   await page.keyboard.press("Tab");
   await expectInputAffordance(page.getByRole("textbox", { name: "Symptom name" }));
+  await page.getByRole("textbox", { name: "Symptom name" }).fill("Neck");
+  await enterRating(page);
   await expectInputAffordance(page.getByRole("combobox", { name: "Polarity" }));
 
-  const score = page.getByRole("combobox", { name: "Interference / suffering intensity" });
-  await expectInputAffordance(score);
-  await score.selectOption("6");
-  await expect(score).toHaveValue("6");
+  const score = page.getByRole("group", { name: "Interference / suffering intensity", exact: true })
+    .getByRole("button", { name: "6", exact: true });
+  await expectReadable(score, true);
+  await score.focus();
+  await page.keyboard.press("Enter");
+  await expect(score).toHaveAttribute("aria-pressed", "true");
 
   await page.goto("/tests/control-affordance.fixture.html?stage=picker");
   await page.getByRole("button", { name: "Open utilities" }).click();

@@ -10,7 +10,7 @@ ordered list before the actual joint question.
 - [W13-R02](w13-r02-reversible-editing-and-additions.md)
 - [W13-R04](w13-r04-uniform-actions-and-dismissal.md)
 
-**Status:** ready-for-agent
+**Status:** done — closed for the authorized local implementation scope.
 **Specification:** [W13-R refinement specification](../specs/w13-refinement-spec.md).
 **Contract:** D1, D2, D3, D5, D10. **Audit coverage:** A1, A3.
 **Execution gate:** This turn authorizes documentation only. Begin implementation only after a separate suite execution
@@ -50,29 +50,29 @@ submit. Answer No and use the existing sovereign continuation to reach the summa
 
 ## Acceptance criteria
 
-- [ ] **AC-01:** Initial entry shows only the optional title, topic-name fields, Add, and continuation/navigation; no polarity,
+- [x] **AC-01:** Initial entry shows only the optional title, topic-name fields, Add, and continuation/navigation; no polarity,
   intensity, or manual move controls exist in Listing.
-- [ ] **AC-02:** Listing continuation requires at least one nonblank name, preserves duplicate names as distinct IDs, and accepts
+- [x] **AC-02:** Listing continuation requires at least one nonblank name, preserves duplicate names as distinct IDs, and accepts
   an omitted or whitespace-only title.
-- [ ] **AC-03:** Priority displays the compiled names with keyboard Move Up/Down, boundary disabling and a polite position
+- [x] **AC-03:** Priority displays the compiled names with keyboard Move Up/Down, boundary disabling and a polite position
   announcement; no Add or rating controls are exposed.
-- [ ] **AC-04:** Confirming Priority opens inline Rating in the chosen order; each new topic has explicit 1–10 intensity and
+- [x] **AC-04:** Confirming Priority opens inline Rating in the chosen order; each new topic has explicit 1–10 intensity and
   independent polarity, with appropriate endpoint descriptions.
-- [ ] **AC-05:** Untouched intensity cannot satisfy submission; choosing polarity does not reset intensity; existing
+- [x] **AC-05:** Untouched intensity cannot satisfy submission; choosing polarity does not reset intensity; existing
   re-rating/history retain genuine 0–10 values.
-- [ ] **AC-06:** Reordering in Rating preserves exact ID/name/polarity/intensity associations and remains possible without
+- [x] **AC-06:** Reordering in Rating preserves exact ID/name/polarity/intensity associations and remains possible without
   returning to Priority.
-- [ ] **AC-07:** Basic Back preserves every response and order, performs zero therapeutic writes, and returns Joint -> Rating ->
+- [x] **AC-07:** Basic Back preserves every response and order, performs zero therapeutic writes, and returns Joint -> Rating ->
   Priority -> Listing -> preparation as applicable.
-- [ ] **AC-08:** Creation/name edits are accepted only in Listing; move actions only in Priority/Rating. Current and captured
+- [x] **AC-08:** Creation/name edits are accepted only in Listing; move actions only in Priority/Rating. Current and captured
   out-of-phase callbacks cannot mutate the draft.
-- [ ] **AC-09:** Phase changes and partial fields create no engine group or provider save. Submission uses the existing complete
+- [x] **AC-09:** Phase changes and partial fields create no engine group or provider save. Submission uses the existing complete
   operation, then the real joint answer/finalization path.
-- [ ] **AC-10:** Fresh Guest and authenticated flows retain owner/generation checks, pending-operation handling and sovereign No
+- [x] **AC-10:** Fresh Guest and authenticated flows retain owner/generation checks, pending-operation handling and sovereign No
   continuation.
-- [ ] **AC-11:** Existing reload retains supported fields and returns safely to Listing until R03; no unsupported phase location
+- [x] **AC-11:** Existing reload retains supported fields and returns safely to Listing until R03; no unsupported phase location
   is serialized into the old envelope.
-- [ ] **AC-12:** Hebrew/English, RTL/LTR, keyboard control and ordinary/reduced motion work; obsolete combined-entry expectations
+- [x] **AC-12:** Hebrew/English, RTL/LTR, keyboard control and ordinary/reduced motion work; obsolete combined-entry expectations
   are updated without dropping domain assertions.
 
 ## Test evidence criteria
@@ -91,19 +91,93 @@ through the main application seam. A passing snapshot alone does not prove keybo
 
 ## Definition of Done
 
-- [ ] The demonstration works and every AC above has concrete evidence in Resolution.
-- [ ] Targeted unit/integration and browser tests pass on the final diff, alongside typecheck, lint and dependency checks.
-- [ ] Changed behavior is tested within this slice; essential test migration is not deferred to R06.
-- [ ] Existing public contracts and safety assertions remain intact; no unsupported cross-package edits are present.
-- [ ] Shared composition, navigation, frame and message modules have coordinated ownership; prerequisite changes are integrated.
-- [ ] Commands, revision, environment, failures, reruns, skips and manual/remote limits are recorded accurately.
-- [ ] The ticket and indexes reflect actual completion; unresolved required checks prevent a false closed status.
+- [x] The demonstration works and every AC above has concrete evidence in Resolution.
+- [x] Targeted unit/integration and browser tests pass on the final diff, alongside typecheck, lint and dependency checks.
+- [x] Changed behavior is tested within this slice; essential test migration is not deferred to R06.
+- [x] Existing public contracts and safety assertions remain intact; no unsupported cross-package edits are present.
+- [x] Shared composition, navigation, frame and message modules have coordinated ownership; prerequisite changes are integrated.
+- [x] Commands, revision, environment, failures, reruns, skips and manual/remote limits are recorded accurately.
+- [x] The ticket and indexes reflect actual completion; unresolved required checks prevent a false closed status.
 
 ## Resolution
 
-**Implementation:** Not started.
-**Evidence:** None from this documentation-generation turn.
-**AC evidence:** Record each AC ID with its test/manual result and command.
-**Decisions and deviations:** Record final behavior and any authorized scope deviation.
-**Remaining verification:** Record every unresolved environment, remote or manual gate.
+**Implementation completed (2026-10-29):** Closed for the current authorized local implementation scope.
+The implementation commit containing this Resolution is based on `78fdd0e`.
+See the [verified checkpoint](../handoffs/w13-r01-checkpoint.md) for the recorded source commit and exact next entry.
+Remote verification remains unresolved under the user's subsequent local-only directive.
 
+**Solution and decisions:** The composition-owned draft now holds Listing, Priority and Rating presentation phases.
+Stable row IDs retain names, manual order, polarity and explicit intensity. A phase revision rejects captured handlers
+after leaving their phase, including after returning to the same phase. Current handlers also enforce each phase's
+permitted fields/actions. Phase changes use the existing navigation settlement and access checks, with no therapeutic writes.
+The shared horizontal transition reflects the phase; reduced-motion behavior stays in the existing container.
+
+Initial intensity uses explicit numeric buttons 1 through 10, with independent polarity and localized endpoint wording.
+Committed rows reveal no historical rating dimensions. Existing historical zero, re-rating, complete submission,
+membership revision, frozen retries, actual joint answers and sovereign No continuation retain their established contracts.
+Joint Back opens Rating for fresh and previously saved Guest groups. Failed membership recovery can retry its frozen
+operation from any retained phase. Existing version 1 reload safely returns unsubmitted fields to Listing; no new phase
+destination is serialized. The new recovery envelope and removal/Undo remain assigned to R03 and R02 respectively.
+
+**Targeted evidence:** All commands ran from the repository root on Windows, against the uncommitted R01 diff.
+
+- `npx vitest run packages/pic-web/src/questionnaire-phases.test.tsx
+  packages/pic-web/src/questionnaire-submission.test.tsx packages/pic-web/src/questionnaire-navigation.test.tsx
+  packages/pic-web/src/questionnaire-reload.test.tsx --maxWorkers=1` passed **55/55 tests in 4 files**, 72.52 seconds.
+- `npm run typecheck --workspace=pic-web` passed.
+- Targeted ESLint passed for the draft, phase/submission tests, test helper, symptom screen and shared screen frame.
+- `git diff --check` passed; the owned source/test files have no lines over 130 characters.
+- The unit migration helper separately reported **44/44 tests in 4 files** passing for localized symptom flow,
+  inquiry reset, returning identity and symptom-group creation. It updated the remote happy-path test but did not run it.
+
+**Failures and repairs:** The resumed first four-file run passed 49/50, exposing a real failed-revision retry regression
+after returning to Listing. The preserved retry is now invoked independently of the retained presentation phase.
+A new mounted saved-Guest Back regression first failed with Listing instead of Rating, then passed after the re-entry fix.
+The focused pair passed 2/2. A misplaced phase probe initially changed Listing data legally; the test was corrected to
+capture its actions after reaching Priority. The final 55-case run above includes that correction and four pending-operation
+outcomes: settlement, failure, provider replacement and inquiry-generation reset.
+
+**AC evidence at closure:** These mappings are covered by the passing local and Chromium gates below.
+
+| Criterion | Evidence |
+| --- | --- |
+| AC-01 | Mounted and bilingual browser tests confirm absent Listing polarity, intensity and moves. |
+| AC-02 | Submission cases cover blank names, whitespace title and duplicate names with distinct IDs. |
+| AC-03 | Phase test checks compiled Priority and absent Add/rating; reorder/focus/boundary/status checks retained. |
+| AC-04 | Phase test selects 1 and exposes 10; submission records 10, independent polarity and chosen order. |
+| AC-05 | Untouched score prevents writes; polarity retains selected 1; historical zero tests preserve exact records. |
+| AC-06 | Submission reorder checks stable IDs and exact name/intensity/polarity associations. |
+| AC-07 | Mounted Back roundtrip and saved-Guest Back retain responses/aggregate with zero navigation writes. |
+| AC-08 | Current phase guards and captured Listing/Priority handlers are probed, including a Listing roundtrip. |
+| AC-09 | Provider save counts remain zero before submit; one complete save precedes the actual joint question. |
+| AC-10 | Four phase settlement outcomes, submission owner/generation cases and migrated identity tests pass. |
+| AC-11 | Reload cases retain supported fields and return to Listing; read-only and malformed recovery pass. |
+| AC-12 | Localized tests and final Chromium keyboard/direction/viewport/motion cases pass. |
+
+**Final local gates:**
+
+- `node node_modules/vitest/vitest.mjs run packages/pic-web/src --exclude "**/*.remote.test.*"
+  --exclude "**/happy-path-e2e.test.tsx" --maxWorkers=2`: **49 files / 494 passed**, 105.01s, exit 0.
+- Full `npm run test:browser --workspace=pic-web -- --project=chromium --workers=2
+  --output=node_modules/.cache/r01-full-1793268458877`: **209/209 passed**, 7.0m, exit 0; production build passed.
+  Chromium used the installed browser via `PLAYWRIGHT_BROWSERS_PATH`; local servers used authorized loopback access.
+- Root `npm run typecheck`, `npm run lint`, and `npm run depcruise -w packages/pic-web` passed on the final test repairs.
+  Dependency graph: 809 modules / 1904 dependencies, zero violations.
+- Independent Standards and Spec reviews reported zero actionable findings; both rechecked the final test-only repairs.
+- Hebrew 320px Rating screenshot inspected: explicit inline numeric buttons, retained selection and internal card scrolling.
+- Diff/line checks pass; no engine, adapter, SQL, schema, seed, dependency or lockfile edit.
+
+**Full-run failure and repair record:** Before the local-only directive, exact `npm test` ran 794 tests: 785 passed and
+9 failed in 4 files, exit 1, 136.16s. This was not a green full-root gate. One composition-root fixture still assumed
+combined entry; it now reacquires phase-bound actions and separates name input from rating. Seven failures were long
+rendered journeys/phase waits. Their assertions remain intact, with bounded 15s journey and 5s phase-wait budgets.
+The repaired composition/submission/identity suites then passed **81/81**, 101.78s, followed by the 494-test gate above.
+The ninth failure required `PIC_REGISTRATION_TEST_EMAIL`; the user then explicitly directed local verification only.
+
+**Unresolved verification requirements:** Remote network authentication and integration gates, including real signup,
+verification, authenticated persistence/promotion and remote happy-path parity, remain unverified for this closure.
+Their exclusion follows the user's current instruction; no test was disabled or rewritten to manufacture a pass.
+The original practical-guide copy exception and pending physical/native manual QA also remain open.
+This implementation closure does not certify remote integration or overall product readiness.
+
+**Evidence records:** [Independent review and verification](../audits/w13-r01-verification-and-review.md).

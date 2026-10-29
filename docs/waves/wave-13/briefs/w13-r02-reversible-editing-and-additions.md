@@ -1,5 +1,13 @@
 # W13-R02 implementation brief
 
+## Current verification authority (2026-10-29)
+
+The user subsequently directed: skip remote network authentication tests for now and proceed with local mounted
+application suites and local browser tests inside `packages/pic-web`. Record unavailable remote integration gates
+as unresolved verification requirements in each Resolution. Do not request a signup address or run remote suites.
+This later directive supersedes the original full-root/remote execution gate for the current implementation pass.
+Local implementation completion does not certify remote integration or overall product readiness.
+
 ## Identity
 
 - **Ticket:** W13-R02 — Revisit the list, undo accidental rows, and add to answered groups safely

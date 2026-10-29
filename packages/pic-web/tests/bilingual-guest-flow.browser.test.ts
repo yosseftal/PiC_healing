@@ -1,4 +1,4 @@
-import { enterQuestionnaire } from "./questionnaire-entry";
+import { enterRating, enterQuestionnaire } from "./questionnaire-entry";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectReadable } from "./palette-contrast";
 
@@ -113,23 +113,28 @@ for (const locale of ["he", "en"] as const) {
         await expect(page.getByRole("textbox", { name: copy[locale].group })).toHaveValue("גב <Back> 123");
         const symptom = page.getByRole("textbox", { name: copy[locale].symptom });
         await symptom.fill("צוואר Neck 7/10");
+        await contained(page, page.getByTestId("add-symptom-action"));
+        await enterRating(page);
         await page.getByLabel(copy[locale].polarity).selectOption("positive");
-        await page.getByLabel(copy[locale].intensity).focus();
-        await page.keyboard.press("End");
+        await page.getByRole("group", { name: copy[locale].intensity, exact: true })
+          .getByRole("button", { name: "10", exact: true }).focus();
+        await page.keyboard.press("Enter");
         await choose(page, locale, other);
         await choose(page, other, locale);
-        await expect(symptom).toHaveValue("צוואר Neck 7/10");
-        await expect(page.getByLabel(copy[locale].intensity)).toHaveValue("10");
+        await expect(page.getByTestId("questionnaire-row")).toContainText("צוואר Neck 7/10");
+        await expect(page.getByRole("group", { name: copy[locale].intensity, exact: true })
+          .getByRole("button", { name: "10", exact: true }))
+          .toHaveAttribute("aria-pressed", "true");
         await expect(page.getByTestId("revealed-prior-rating")).toHaveCount(0);
         await expect(page.getByTestId("questionnaire-row")).toHaveCount(1);
         await expect(page.getByTestId("symptom-count")).toHaveCount(0);
         await page.locator(".pic-therapeutic-content-card").evaluate((node) => { node.scrollTop = 0; });
-        await contained(page, page.getByTestId("add-symptom-action"));
+        await expect(page.getByTestId("add-symptom-action")).toHaveCount(0);
         await contained(page, page.getByTestId("finish-symptom-addition"));
         await page.locator(".pic-therapeutic-content-card").evaluate((node) => { node.scrollTop = 120; });
         await choose(page, locale, other);
         await choose(page, other, locale);
-        await contained(page, page.getByTestId("add-symptom-action"));
+        await expect(page.getByTestId("add-symptom-action")).toHaveCount(0);
         await contained(page, page.getByTestId("finish-symptom-addition"));
         await act(page, page.getByTestId("finish-symptom-addition"));
         await expect(page.getByTestId("muscle-test-yes")).toBeVisible();

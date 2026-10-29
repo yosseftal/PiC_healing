@@ -6,6 +6,9 @@ import { compositionRoot } from "./composition-root";
 import { GuestFlowRouter } from "./guest-flow-router";
 import { resetGuestFlowFactsForTest } from "./guest-flow-facts";
 import { advanceInquiryGeneration, hasInquiryDraft, inquiryGenerationStore } from "./inquiry-lifecycle";
+import {
+  fillQuestionnaireTopic, submitQuestionnaire, addQuestionnaireTopic, showQuestionnairePhase,
+} from "./questionnaire-test-helpers";
 import { SymptomGroupCreateScreen } from "./SymptomGroupCreateScreen";
 
 beforeEach(() => localStorage.setItem("pic-web.locale.v1", "en"));
@@ -18,28 +21,22 @@ async function mount(router = true) {
   await waitFor(() => expect(screen.queryByTestId("welcome-screen")).toBeNull());
   return view;
 }
-function fill(index: number, name: string, intensity: string, positive = false) {
-  const row = within(screen.getAllByTestId("questionnaire-row")[index]!);
-  fireEvent.change(row.getByLabelText("Symptom name"), { target: { value: name } });
-  if (positive) fireEvent.change(row.getByLabelText("Polarity"), { target: { value: "positive" } });
-  fireEvent.change(row.getByLabelText(positive ? "Strength of the positive experience" : "Interference / suffering intensity"),
-    { target: { value: intensity } });
-}
-function finish() { fireEvent.click(screen.getByTestId("finish-symptom-addition")); }
+const fill = fillQuestionnaireTopic;
+const finish = submitQuestionnaire;
 
 it("keeps blank names and untouched scores for completion without creating an empty or partial group", async () => {
   const save = vi.spyOn(compositionRoot.repositoryPort.getProvider(), "saveGroup");
   await mount();
-  finish();
-  await screen.findByText("Complete a name and a rating from 1 to 10 in every row to continue.");
+  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
+  await screen.findByText("Complete a name in every row to continue.");
   expect(document.activeElement).toBe(screen.getByLabelText("Symptom name"));
-  fill(0, "Neck", "");
-  finish();
-  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Interference / suffering intensity")));
-  fill(0, "Neck", "3");
-  fireEvent.click(screen.getByTestId("add-symptom-action"));
+  await fill(0, "Neck", "");
+  await finish();
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "1" })));
+  await fill(0, "Neck", "3");
+  await addQuestionnaireTopic();
   expect(document.activeElement).toBe(screen.getAllByLabelText("Symptom name")[1]);
-  finish();
+  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
   expect(screen.getAllByTestId("questionnaire-row")).toHaveLength(2);
   expect(save).not.toHaveBeenCalled();
   expect(compositionRoot.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
@@ -49,11 +46,11 @@ it("commits duplicate names and locally reordered rows once, then records the ac
   const save = vi.spyOn(compositionRoot.repositoryPort.getProvider(), "saveGroup");
   await mount();
   fireEvent.change(screen.getByLabelText("List name (optional)"), { target: { value: "   " } });
-  fill(0, "Neck", "1");
-  fireEvent.click(screen.getByTestId("add-symptom-action"));
-  fill(1, "Neck", "10");
-  fireEvent.click(screen.getByTestId("add-symptom-action"));
-  fill(2, "Strength", "8", true);
+  await fill(0, "Neck", "1");
+  await addQuestionnaireTopic();
+  await fill(1, "Neck", "10");
+  await addQuestionnaireTopic();
+  await fill(2, "Strength", "8", true);
   const third = screen.getAllByTestId("questionnaire-row")[2]!;
   const id = third.getAttribute("data-topic-id");
   fireEvent.click(within(third).getByRole("button", { name: "Move topic up" }));
@@ -65,7 +62,8 @@ it("commits duplicate names and locally reordered rows once, then records the ac
   expect((within(third).getByRole("button", { name: "Move topic up" }) as HTMLButtonElement).disabled).toBe(true);
   expect(save).not.toHaveBeenCalled();
   expect(hasInquiryDraft()).toBe(true);
-  finish(); finish();
+  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
+  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
   await screen.findByTestId("muscle-test-no");
   expect(hasInquiryDraft()).toBe(false);
   expect(save).toHaveBeenCalledTimes(1);
@@ -80,22 +78,22 @@ it("commits duplicate names and locally reordered rows once, then records the ac
   fireEvent.click(screen.getByTestId("muscle-test-no"));
   await waitFor(async () => expect((await compositionRoot.groupEngineActions.getGroup(groupId))
     ?.joint_treatment_muscle_test).toBe("split_suggested"));
-});
+}, 15_000);
 
 it("retains a complete frozen snapshot and its IDs after a rejected flush across transient mounts", async () => {
   const provider = compositionRoot.repositoryPort.getProvider();
   const save = vi.spyOn(provider, "saveGroup").mockRejectedValueOnce(new Error("Storage unavailable"));
   const view = await mount();
-  fill(0, "Neck", "9", true);
-  finish();
+  await fill(0, "Neck", "9", true);
+  await finish();
   await screen.findByText("Open utilities to try again.");
   expect(compositionRoot.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
   const first = structuredClone(save.mock.calls[0]![0]);
   expect(await provider.getGroup(first.id)).toBeNull();
   view.unmount(); await mount();
-  expect((screen.getByLabelText("Strength of the positive experience") as HTMLSelectElement).value).toBe("9");
-  expect((screen.getByLabelText("Symptom name") as HTMLInputElement).value).toBe("Neck");
-  finish();
+  expect(screen.getByRole("button", { name: "9" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByText("Neck")).toBeTruthy();
+  await finish();
   await screen.findByTestId("muscle-test-yes");
   expect(save).toHaveBeenCalledTimes(2);
   expect(save.mock.calls[1]![0]).toEqual(first);
@@ -109,11 +107,11 @@ it("retries a lost flush response with the same full group instead of adding dup
     await original(group);
     throw new Error("Response lost");
   });
-  await mount(); fill(0, "Neck", "7"); finish();
+  await mount(); await fill(0, "Neck", "7"); await finish();
   await screen.findByText("Open utilities to try again.");
   expect(compositionRoot.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
   const first = structuredClone(save.mock.calls[0]![0]);
-  finish();
+  await finish();
   await screen.findByTestId("muscle-test-yes");
   expect(save.mock.calls[1]![0]).toEqual(first);
   expect((await provider.getGroup(first.id))?.symptoms).toHaveLength(1);
@@ -121,35 +119,36 @@ it("retries a lost flush response with the same full group instead of adding dup
 
 it("publishes no partial group when staging fails and preserves local row IDs for retry", async () => {
   const save = vi.spyOn(compositionRoot.repositoryPort.getProvider(), "saveGroup");
-  await mount(); fill(0, "Neck", "2");
+  await mount(); await fill(0, "Neck", "2");
   const rowId = screen.getByTestId("questionnaire-row").getAttribute("data-topic-id");
   const uuid = vi.spyOn(crypto, "randomUUID").mockImplementationOnce(() => { throw new Error("Try again"); });
-  finish();
+  await finish();
   await screen.findByText("Open utilities to try again.");
   expect(save).not.toHaveBeenCalled();
   expect(compositionRoot.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
   expect(screen.getByTestId("questionnaire-row").getAttribute("data-topic-id")).toBe(rowId);
-  uuid.mockRestore(); finish();
+  uuid.mockRestore(); await finish();
   await screen.findByTestId("muscle-test-yes");
   expect(save).toHaveBeenCalledOnce();
 });
 
 it("retains typed row names, scores, polarity and order across transient screen unmounts", async () => {
   const view = await mount(false);
-  fill(0, "One", "1"); fireEvent.click(screen.getByTestId("add-symptom-action")); fill(1, "Two", "10", true);
+  await fill(0, "One", "1"); await addQuestionnaireTopic(); await fill(1, "Two", "10", true);
   const second = screen.getAllByTestId("questionnaire-row")[1]!;
   const id = second.getAttribute("data-topic-id");
   fireEvent.click(within(second).getByRole("button", { name: "Move topic up" }));
   view.unmount(); await mount(false);
   expect(screen.getAllByTestId("questionnaire-row")[0]!.getAttribute("data-topic-id")).toBe(id);
-  expect((screen.getAllByLabelText("Symptom name")[0] as HTMLInputElement).value).toBe("Two");
-  expect((screen.getByLabelText("Strength of the positive experience") as HTMLSelectElement).value).toBe("10");
+  expect(within(screen.getAllByTestId("questionnaire-row")[0]!).getByText("Two")).toBeTruthy();
+  expect(within(screen.getAllByTestId("questionnaire-row")[0]!).getByRole("button", { name: "10" })
+    .getAttribute("aria-pressed")).toBe("true");
   expect(compositionRoot.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
 });
 
 it("rejects delayed callbacks and in-flight staging from a replaced inquiry generation", async () => {
   const save = vi.spyOn(compositionRoot.repositoryPort.getProvider(), "saveGroup");
-  await mount(); fill(0, "Old", "5");
+  await mount(); await fill(0, "Old", "5");
   const old = compositionRoot.questionnaire.actionsFor(inquiryGenerationStore.getSnapshot());
   await act(async () => {
     const pending = old.finish();
@@ -167,7 +166,7 @@ it("rejects delayed callbacks and in-flight staging from a replaced inquiry gene
 it("rejects a provider switch during staging without publishing or writing the draft to another owner", async () => {
   const provider = compositionRoot.repositoryPort.getProvider();
   const save = vi.spyOn(provider, "saveGroup");
-  await mount(); fill(0, "Private", "6");
+  await mount(); await fill(0, "Private", "6");
   const actions = compositionRoot.questionnaire.actionsFor(inquiryGenerationStore.getSnapshot());
   try {
     await act(async () => {
@@ -187,7 +186,7 @@ it("continues an existing rated group without rewriting a true zero or its times
   await compositionRoot.groupEngineActions.rate(topic, { intensity: 0, polarity: "positive" });
   const before = await compositionRoot.groupEngineActions.getGroup(id);
   const save = vi.spyOn(compositionRoot.repositoryPort.getProvider(), "saveGroup");
-  await mount(); await screen.findByText("Existing zero"); finish();
+  await mount(); await screen.findByText("Existing zero"); await finish();
   await screen.findByTestId("muscle-test-yes");
   expect(await compositionRoot.groupEngineActions.getGroup(id)).toEqual(before);
   expect(save).not.toHaveBeenCalled();
@@ -199,13 +198,13 @@ it("continues a retained legacy unrated group without guessing a rating or disca
   const before = await compositionRoot.groupEngineActions.getGroup(id);
   await mount(); await screen.findByText("Unrated legacy topic");
   expect(screen.getByText(/Your previous list is retained/)).toBeTruthy();
-  finish();
+  await finish();
   await screen.findByTestId("muscle-test-yes");
   expect(await compositionRoot.groupEngineActions.getGroup(id)).toEqual(before);
 });
 
 it("returns from summary, stages a new topic and requires a fresh full-list answer", async () => {
-  await mount(); fill(0, "Neck", "3"); finish();
+  await mount(); await fill(0, "Neck", "3"); await finish();
   fireEvent.click(await screen.findByTestId("muscle-test-yes"));
   await screen.findByTestId("confirm-group-summary");
   const id = compositionRoot.groupEngineStore.getSnapshot().activeGroupId!;
@@ -214,7 +213,7 @@ it("returns from summary, stages a new topic and requires a fresh full-list answ
   const edit = await screen.findByTestId("edit-questionnaire");
   fireEvent.click(edit);
   fireEvent.click(await screen.findByTestId("add-symptom-action"));
-  fill(0, "Ease", "8", true); finish();
+  await fill(0, "Ease", "8", true); await finish();
   await screen.findByTestId("muscle-test-no");
   expect(await compositionRoot.groupEngineActions.getGroup(id)).toEqual(before);
   fireEvent.click(screen.getByTestId("muscle-test-no"));
@@ -233,7 +232,7 @@ async function editList() {
   await screen.findByTestId("symptom-add-step");
 }
 async function answeredList(answer: "yes" | "no" = "yes") {
-  await mount(); fill(0, "Original", "4"); finish();
+  await mount(); await fill(0, "Original", "4"); await finish();
   fireEvent.click(await screen.findByTestId(`muscle-test-${answer}`));
   if (answer === "no") {
     await waitFor(() => {
@@ -252,30 +251,32 @@ it("retains many additions, text, ratings, stable IDs and full order when return
   const id = await answeredList("no");
   const before = await compositionRoot.groupEngineActions.getGroup(id);
   await editList();
-  fireEvent.click(screen.getByTestId("add-symptom-action")); fill(0, "Ease", "8", true);
-  fireEvent.click(screen.getByTestId("add-symptom-action")); fill(1, "Sleep", "1");
+  await addQuestionnaireTopic(); await fill(0, "Ease", "8", true);
+  await addQuestionnaireTopic(); await fill(1, "Sleep", "1");
   const ids = screen.getAllByTestId("questionnaire-row").map((row) => row.getAttribute("data-topic-id"));
   fireEvent.click(within(screen.getAllByTestId("questionnaire-row")[1]!).getByRole("button", { name: "Move topic up" }));
-  finish(); await screen.findByTestId("muscle-test-yes");
+  await finish(); await screen.findByTestId("muscle-test-yes");
   await editList();
   expect(screen.getAllByTestId("questionnaire-row").map((row) => row.getAttribute("data-topic-id"))).toEqual(ids.reverse());
   expect((screen.getAllByLabelText("Symptom name")[0] as HTMLInputElement).value).toBe("Sleep");
-  expect((screen.getByLabelText("Strength of the positive experience") as HTMLSelectElement).value).toBe("8");
+  await showQuestionnairePhase("rating");
+  expect(within(screen.getAllByTestId("questionnaire-row")[1]!).getByRole("button", { name: "8" })
+    .getAttribute("aria-pressed")).toBe("true");
   expect(await compositionRoot.groupEngineActions.getGroup(id)).toEqual(before);
-  finish(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
+  await finish(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
   await screen.findByTestId("confirm-group-summary");
   const saved = await compositionRoot.groupEngineActions.getGroup(id);
   expect(saved?.symptoms.map((row) => row.name)).toEqual(["Original", "Sleep", "Ease"]);
   expect(saved?.symptoms.slice(1).map((row) => row.id)).toEqual(ids);
-});
+}, 15_000);
 
 it("retains the actual fresh response and exact request after a failed revision and transient remount", async () => {
   const id = await answeredList();
   const before = await compositionRoot.groupEngineActions.getGroup(id);
   const provider = compositionRoot.repositoryPort.getProvider();
   const write = vi.spyOn(provider, "commitMembershipRevision").mockRejectedValueOnce(new Error("Unavailable"));
-  await editList(); fireEvent.click(screen.getByTestId("add-symptom-action")); fill(0, "Calm", "10", true);
-  finish(); fireEvent.click(await screen.findByTestId("muscle-test-no"));
+  await editList(); await addQuestionnaireTopic(); await fill(0, "Calm", "10", true);
+  await finish(); fireEvent.click(await screen.findByTestId("muscle-test-no"));
   await waitFor(() => expect(compositionRoot.questionnaire.store.getSnapshot().recovery).toBe(true));
   expect(await compositionRoot.groupEngineActions.getGroup(id)).toEqual(before);
   const frozen = structuredClone(write.mock.calls[0]![0]);
@@ -284,7 +285,7 @@ it("retains the actual fresh response and exact request after a failed revision 
   expect((screen.getByLabelText("Symptom name") as HTMLInputElement).value).toBe("Calm");
   fireEvent.click(screen.getByTestId("add-symptom-action"));
   expect(screen.getAllByTestId("questionnaire-row")).toHaveLength(1);
-  finish(); await screen.findByTestId("split-advisory");
+  await finish(); await screen.findByTestId("split-advisory");
   expect(write.mock.calls[1]![0]).toEqual(frozen);
   expect((await compositionRoot.groupEngineActions.getGroup(id))?.joint_treatment_muscle_test).toBe("split_suggested");
 });
@@ -296,8 +297,8 @@ it("retries a committed lost revision response exactly once without duplicating 
   const write = vi.spyOn(provider, "commitMembershipRevision").mockImplementationOnce(async (input) => {
     await original(input); throw new Error("Response lost");
   });
-  await editList(); fireEvent.click(screen.getByTestId("add-symptom-action")); fill(0, "Calm", "5");
-  finish(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
+  await editList(); await addQuestionnaireTopic(); await fill(0, "Calm", "5");
+  await finish(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
   await waitFor(() => expect(compositionRoot.questionnaire.store.getSnapshot().recovery).toBe(true));
   const saved = await provider.getGroup(id);
   const frozen = structuredClone(write.mock.calls[0]![0]);
@@ -309,29 +310,30 @@ it("retries a committed lost revision response exactly once without duplicating 
 });
 
 it.each(["yes", "no"] as const)("pure editor reorder preserves the committed %s answer without asking again", async (answer) => {
-  await mount(); fill(0, "First", "4");
-  fireEvent.click(screen.getByTestId("add-symptom-action")); fill(1, "Second", "5"); finish();
+  await mount(); await fill(0, "First", "4");
+  await addQuestionnaireTopic(); await fill(1, "Second", "5"); await finish();
   fireEvent.click(await screen.findByTestId(`muscle-test-${answer}`));
   if (answer === "no") fireEvent.click(await screen.findByTestId("finalize-anyway"));
   await screen.findByTestId("confirm-group-summary");
   const id = compositionRoot.groupEngineStore.getSnapshot().activeGroupId!;
   const before = (await compositionRoot.groupEngineActions.getGroup(id))!;
   await editList();
+  await showQuestionnairePhase("priority");
   const last = screen.getAllByTestId("questionnaire-existing-row")[1]!;
   fireEvent.click(within(last).getByRole("button", { name: "Move topic up" }));
   expect(document.activeElement).toBe(within(last).getByRole("button", { name: "Move topic down" }));
-  finish(); await screen.findByTestId("confirm-group-summary");
+  await finish(); await screen.findByTestId("confirm-group-summary");
   expect(screen.queryByTestId("muscle-test-yes")).toBeNull();
   const after = (await compositionRoot.groupEngineActions.getGroup(id))!;
   expect(after.joint_treatment_muscle_test).toBe(before.joint_treatment_muscle_test);
   expect(after.joint_treatment_test_at).toBe(before.joint_treatment_test_at);
   expect(after.symptoms).toEqual([...before.symptoms].reverse());
-});
+}, 15_000);
 
 it("rejects a changed membership until explicit review and a new actual answer", async () => {
   const id = await answeredList();
-  await editList(); fireEvent.click(screen.getByTestId("add-symptom-action")); fill(0, "Pending", "5");
-  finish(); await screen.findByTestId("muscle-test-yes");
+  await editList(); await addQuestionnaireTopic(); await fill(0, "Pending", "5");
+  await finish(); await screen.findByTestId("muscle-test-yes");
   const provider = compositionRoot.repositoryPort.getProvider();
   const base = (await provider.getGroup(id))!;
   const added = crypto.randomUUID();
@@ -347,45 +349,45 @@ it("rejects a changed membership until explicit review and a new actual answer",
   fireEvent.click(screen.getByRole("button", { name: "Review the updated list and answer again" }));
   await screen.findByTestId("symptom-add-step");
   expect(compositionRoot.questionnaire.store.getSnapshot().answer).toBeNull();
-  finish(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
+  await finish(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
   await screen.findByTestId("confirm-group-summary");
   expect((await provider.getGroup(id))?.symptoms.map((row) => row.name)).toEqual(["Original", "Other device", "Pending"]);
-});
+}, 15_000);
 
-it("shows a true prior zero read-only while only additions use the initial 1–10 controls", async () => {
+it("retains a true prior zero hidden while only additions use the initial 1–10 controls", async () => {
   const id = await compositionRoot.groupEngineActions.createDraftGroup("Zero history");
   const symptom = await compositionRoot.groupEngineActions.addSymptom(id, "Legacy zero");
   await compositionRoot.groupEngineActions.rate(symptom, { polarity: "positive", intensity: 0 });
   await compositionRoot.groupEngineActions.setJointTreatmentMuscleTest(id, "together");
   await compositionRoot.groupEngineActions.finalizeGroup(id);
   const before = await compositionRoot.groupEngineActions.getGroup(id);
-  await mount(); await screen.findByText("Legacy zero"); finish(); await screen.findByTestId("confirm-group-summary");
+  await mount(); await screen.findByText("Legacy zero"); await finish(); await screen.findByTestId("confirm-group-summary");
   await editList();
   const old = screen.getByTestId("questionnaire-existing-row");
-  expect(old.textContent).toContain("0/10");
+  expect(old.textContent).not.toContain("0/10");
   expect(within(old).queryByRole("combobox")).toBeNull();
   expect(within(old).queryByRole("textbox")).toBeNull();
-  fireEvent.click(screen.getByTestId("add-symptom-action")); fill(0, "Added", "1");
-  finish(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
+  await addQuestionnaireTopic(); await fill(0, "Added", "1");
+  await finish(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
   await screen.findByTestId("confirm-group-summary");
   expect((await compositionRoot.groupEngineActions.getGroup(id))?.symptoms[0]).toEqual(before?.symptoms[0]);
 });
 
 it("freezes an unanswered list revision with a new first topic through a lost flush response", async () => {
-  await mount(); fill(0, "Original", "3"); finish(); await screen.findByTestId("muscle-test-yes");
+  await mount(); await fill(0, "Original", "3"); await finish(); await screen.findByTestId("muscle-test-yes");
   const id = compositionRoot.groupEngineStore.getSnapshot().activeGroupId!;
   const before = (await compositionRoot.groupEngineActions.getGroup(id))!;
-  await editList(); fireEvent.click(screen.getByTestId("add-symptom-action")); fill(0, "New first", "9", true);
+  await editList(); await addQuestionnaireTopic(); await fill(0, "New first", "9", true);
   fireEvent.click(within(screen.getByTestId("questionnaire-row")).getByRole("button", { name: "Move topic up" }));
   const provider = compositionRoot.repositoryPort.getProvider();
   const original = provider.saveGroup.bind(provider);
   const save = vi.spyOn(provider, "saveGroup").mockImplementationOnce(async (group) => {
     await original(group); throw new Error("Flush response lost");
   });
-  finish(); await waitFor(() => expect(compositionRoot.questionnaire.store.getSnapshot().recovery).toBe(true));
+  await finish(); await waitFor(() => expect(compositionRoot.questionnaire.store.getSnapshot().recovery).toBe(true));
   const frozen = structuredClone(save.mock.calls[0]![0]);
   const committed = await provider.getGroup(id);
-  finish(); await screen.findByTestId("muscle-test-yes");
+  await finish(); await screen.findByTestId("muscle-test-yes");
   expect(save.mock.calls[1]![0]).toEqual(frozen);
   expect((await provider.getGroup(id))?.symptoms).toEqual(committed?.symptoms);
   expect(committed?.symptoms.map((row) => row.name)).toEqual(["New first", "Original"]);
@@ -394,8 +396,8 @@ it("freezes an unanswered list revision with a new first topic through a lost fl
 
 it("retains pending revision intent but rejects a provider switch before submission", async () => {
   await answeredList(); await editList();
-  fireEvent.click(screen.getByTestId("add-symptom-action")); fill(0, "Private", "6");
-  finish(); await screen.findByTestId("muscle-test-yes");
+  await addQuestionnaireTopic(); await fill(0, "Private", "6");
+  await finish(); await screen.findByTestId("muscle-test-yes");
   const provider = compositionRoot.repositoryPort.getProvider();
   const write = vi.spyOn(provider, "commitMembershipRevision");
   const actions = compositionRoot.questionnaire.actionsFor(inquiryGenerationStore.getSnapshot());
@@ -409,8 +411,8 @@ it("retains pending revision intent but rejects a provider switch before submiss
 
 it("does not publish an in-flight revision after the inquiry generation changes", async () => {
   await answeredList(); await editList();
-  fireEvent.click(screen.getByTestId("add-symptom-action")); fill(0, "Old inquiry", "6");
-  finish(); await screen.findByTestId("muscle-test-yes");
+  await addQuestionnaireTopic(); await fill(0, "Old inquiry", "6");
+  await finish(); await screen.findByTestId("muscle-test-yes");
   const provider = compositionRoot.repositoryPort.getProvider();
   const original = provider.commitMembershipRevision.bind(provider);
   let release!: () => void;
@@ -430,21 +432,22 @@ it("does not publish an in-flight revision after the inquiry generation changes"
 });
 
 it("retains a stale editor reorder until explicit review and retry instead of overwriting a concurrent order", async () => {
-  await mount(); fill(0, "First", "4");
-  fireEvent.click(screen.getByTestId("add-symptom-action")); fill(1, "Second", "5");
-  fireEvent.click(screen.getByTestId("add-symptom-action")); fill(2, "Third", "6"); finish();
+  await mount(); await fill(0, "First", "4");
+  await addQuestionnaireTopic(); await fill(1, "Second", "5");
+  await addQuestionnaireTopic(); await fill(2, "Third", "6"); await finish();
   fireEvent.click(await screen.findByTestId("muscle-test-yes"));
   await screen.findByTestId("confirm-group-summary");
   const id = compositionRoot.groupEngineStore.getSnapshot().activeGroupId!;
   const base = (await compositionRoot.groupEngineActions.getGroup(id))!;
   await editList();
+  await showQuestionnairePhase("priority");
   fireEvent.click(within(screen.getAllByTestId("questionnaire-existing-row")[2]!)
     .getByRole("button", { name: "Move topic up" }));
   const intended = [base.symptoms[0]!.id, base.symptoms[2]!.id, base.symptoms[1]!.id];
   const provider = compositionRoot.repositoryPort.getProvider();
   const canonical = await provider.reorderSymptoms(id,
     [base.symptoms[2]!.id, base.symptoms[1]!.id, base.symptoms[0]!.id], base.revision!);
-  finish();
+  await finish();
   await waitFor(() => expect(compositionRoot.questionnaire.store.getSnapshot().conflict).toBe(true));
   expect(await provider.getGroup(id)).toEqual(canonical);
   expect(compositionRoot.questionnaire.store.getSnapshot().rows.map((row) => row.id)).toEqual(intended);
@@ -453,10 +456,10 @@ it("retains a stale editor reorder until explicit review and retry instead of ov
   await waitFor(() => expect(compositionRoot.questionnaire.store.getSnapshot().conflict).toBe(false));
   expect(compositionRoot.questionnaire.store.getSnapshot().rows.map((row) => row.id)).toEqual(intended);
   expect(await provider.getGroup(id)).toEqual(canonical);
-  finish(); await screen.findByTestId("confirm-group-summary");
+  await finish(); await screen.findByTestId("confirm-group-summary");
   expect((await provider.getGroup(id))?.symptoms.map((row) => row.id)).toEqual(intended);
   expect(screen.queryByTestId("muscle-test-yes")).toBeNull();
-});
+}, 15_000);
 
 it("returns an undated legacy No to the question without fabricating finalization or a timestamp", async () => {
   const id = await compositionRoot.groupEngineActions.createDraftGroup("Legacy No");
@@ -468,7 +471,7 @@ it("returns an undated legacy No to the question without fabricating finalizatio
   const { setGuestFlowSymptomAdditionComplete } = await import("./guest-flow-facts");
   setGuestFlowSymptomAdditionComplete(true);
   await mount(); await screen.findByTestId("muscle-test-yes");
-  await editList(); finish();
+  await editList(); await finish();
   await screen.findByTestId("muscle-test-yes");
   expect(screen.queryByTestId("confirm-group-summary")).toBeNull();
   expect(screen.queryByTestId("guest-flow-pick-treatment")).toBeNull();
@@ -477,12 +480,12 @@ it("returns an undated legacy No to the question without fabricating finalizatio
 });
 
 it("returns a valid No to its advisory after a pure editor return without asking again or finalizing", async () => {
-  await mount(); fill(0, "Original", "4"); finish();
+  await mount(); await fill(0, "Original", "4"); await finish();
   fireEvent.click(await screen.findByTestId("muscle-test-no"));
   await screen.findByTestId("split-advisory");
   const id = compositionRoot.groupEngineStore.getSnapshot().activeGroupId!;
   const before = await compositionRoot.groupEngineActions.getGroup(id);
-  await editList(); finish();
+  await editList(); await finish();
   await screen.findByTestId("split-advisory");
   expect(screen.queryByTestId("muscle-test-yes")).toBeNull();
   expect(screen.queryByTestId("confirm-group-summary")).toBeNull();
@@ -492,8 +495,8 @@ it("returns a valid No to its advisory after a pure editor return without asking
 });
 
 it("closes an unchanged editor onto the latest canonical order without writing a new priority", async () => {
-  await mount(); fill(0, "First", "4");
-  fireEvent.click(screen.getByTestId("add-symptom-action")); fill(1, "Second", "5"); finish();
+  await mount(); await fill(0, "First", "4");
+  await addQuestionnaireTopic(); await fill(1, "Second", "5"); await finish();
   fireEvent.click(await screen.findByTestId("muscle-test-yes"));
   await screen.findByTestId("confirm-group-summary");
   const id = compositionRoot.groupEngineStore.getSnapshot().activeGroupId!;
@@ -502,7 +505,7 @@ it("closes an unchanged editor onto the latest canonical order without writing a
   const provider = compositionRoot.repositoryPort.getProvider();
   const canonical = await provider.reorderSymptoms(id, base.symptoms.map((row) => row.id).reverse(), base.revision!);
   const reorder = vi.spyOn(provider, "reorderSymptoms");
-  finish(); await screen.findByTestId("confirm-group-summary");
+  await finish(); await screen.findByTestId("confirm-group-summary");
   expect(reorder).not.toHaveBeenCalled();
   expect(await provider.getGroup(id)).toEqual(canonical);
   expect(compositionRoot.questionnaire.store.getSnapshot().existing).toEqual(canonical);

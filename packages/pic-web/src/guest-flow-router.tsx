@@ -115,7 +115,8 @@ export function GuestFlowRouter() {
     "guide" : freshWelcome && education.actions.canWelcome() ? "welcome" : "none";
   const activeKey = completion.snapshot.visible ? "completion-return" : surface === "welcome" ? "education-welcome" :
     surface === "guide" ? "education-guide" :
-    screen === "joint-treatment" ? `${screen}:${navigation.state.advisory ? "advisory" : "question"}` : screen;
+    screen === "joint-treatment" ? `${screen}:${navigation.state.advisory ? "advisory" : "question"}` :
+    screen === "create-group" ? `${screen}:${questionnaire.state.phase}` : screen;
   const returnFromGuide = () => {
     const target = education.actions.returnFromGuide(educationIdentity);
     if (target?.focusToken) navigation.actions.rememberFocus(target.focusToken);

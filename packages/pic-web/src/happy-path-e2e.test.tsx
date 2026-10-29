@@ -16,6 +16,7 @@ import { compositionRoot } from "./composition-root";
 import { resetGuestFlowFactsForTest } from "./guest-flow-facts";
 import { GuestFlowRouter } from "./guest-flow-router";
 import { GuestModeShell } from "./GuestModeShell";
+import { fillQuestionnaireTopic, submitQuestionnaire } from "./questionnaire-test-helpers";
 
 function loadEnvLocal(path: string): Record<string, string> {
   const content = readFileSync(path, "utf8");
@@ -149,8 +150,7 @@ describe("happy path E2E (Ticket 08-09)", () => {
         expect(screen.getByLabelText("Symptom name")).toBeTruthy();
       });
 
-      fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Back Pain" } });
-      fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "5" } });
+      await fillQuestionnaireTopic(0, "Back Pain", "5");
 
       await waitFor(() => {
         expect(screen.getByTestId("finish-symptom-addition")).toBeTruthy();
@@ -158,7 +158,7 @@ describe("happy path E2E (Ticket 08-09)", () => {
 
       expect(screen.queryByTestId("revealed-prior-rating")).toBeNull();
 
-      fireEvent.click(screen.getByTestId("finish-symptom-addition"));
+      await submitQuestionnaire();
 
       // Joint treatment muscle test — sovereign "Yes" path
       await waitFor(() => {

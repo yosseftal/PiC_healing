@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
-import { act, cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { createClient, type AuthChangeEvent, type Session } from "@supabase/supabase-js";
 import { afterEach, expect, it, vi } from "vitest";
+import { fillQuestionnaireTopic, showQuestionnairePhase, submitQuestionnaire } from "./questionnaire-test-helpers";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs(); localStorage.clear(); sessionStorage.clear(); });
 
@@ -102,21 +103,20 @@ it("edits and continues an authenticated summary while repeated same-authority v
   await act(async () => { await f.root.authLifecycle.verify(); });
   await startQuestionnaire();
   fireEvent.change(screen.getByLabelText("List name (optional)"), { target: { value: "Authenticated summary" } });
-  fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Actual topic" } });
-  fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "6" } });
-  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
+  await fillQuestionnaireTopic(0, "Actual topic", "6");
+  await submitQuestionnaire();
   fireEvent.click(await screen.findByRole("button", { name: "Yes" }));
   await screen.findByRole("button", { name: "Continue to treatment" });
   fireEvent.click(await screen.findByRole("button", { name: "Open utilities" }));
   fireEvent.click(screen.getByTestId("edit-questionnaire"));
   await screen.findByTestId("questionnaire-existing-row");
-  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
+  await submitQuestionnaire();
   fireEvent.click(await screen.findByRole("button", { name: "Continue to treatment" }));
   await screen.findByTestId("guest-flow-pick-treatment");
   const id = f.root.groupEngineStore.getSnapshot().activeGroupId!;
   expect((await saved.port.getGroup(id))?.symptoms.map((row) => [row.name, row.intensity])).toEqual([["Actual topic", 6]]);
   expect(saved.rpc).toHaveBeenCalledOnce();
-});
+}, 15_000);
 
 it("hides an authenticated questionnaire immediately on suspension and retries its frozen flushing No", async () => {
   const f = await setup();
@@ -130,8 +130,8 @@ it("hides an authenticated questionnaire immediately on suspension and retries i
   render(createElement(App));
   await startQuestionnaire();
   fireEvent.change(screen.getByLabelText("List name (optional)"), { target: { value: "Private live title" } });
-  fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Private live topic" } });
-  fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "6" } });
+  await fillQuestionnaireTopic(0, "Private live topic", "6");
+  await showQuestionnairePhase("listing");
   const old = f.root.questionnaire.actionsFor(inquiryGenerationStore.getSnapshot());
   const getGroup = saved.port.getGroup.bind(saved.port);
   let releaseRead!: () => void;
@@ -150,7 +150,7 @@ it("hides an authenticated questionnaire immediately on suspension and retries i
   await act(async () => { await f.root.authLifecycle.verify(); });
   expect(screen.getByLabelText("Symptom name")).toHaveProperty("value", "Private live topic");
   expect(await old.finish()).toBe(false);
-  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
+  await submitQuestionnaire();
   await screen.findByRole("button", { name: "No" });
   const original = saved.saveGroup.getMockImplementation()!;
   saved.saveGroup.mockImplementationOnce(async (group) => { await original(group); throw new Error("Response lost"); });
@@ -186,18 +186,26 @@ it("reuses a restored identity at its real Gate and keeps authenticated new grou
   expect(saved.rpc).toHaveBeenCalledOnce();
   expect(f.root.sessionEngineStore.getSnapshot().mode).toBe("authenticated");
   await f.root.inquiryResetActions.resetInquiry(true);
-  const { inquiryGenerationStore } = await import("./inquiry-lifecycle");
-  const draft = f.root.questionnaire.actionsFor(inquiryGenerationStore.getSnapshot());
-  draft.setTitle("   ");
-  const first = f.root.questionnaire.store.getSnapshot().rows[0]!;
-  draft.edit(first.id, { name: "Shoulder", polarity: "positive", intensity: 7 });
-  const second = draft.add()!;
-  draft.edit(second, { name: "Neck", intensity: 2 });
-  draft.move(second, -1);
+  localStorage.setItem("pic-web.locale.v1", "en");
+  const { App } = await import("./App");
+  render(createElement(App));
+  await startQuestionnaire();
+  fireEvent.change(screen.getByLabelText("List name (optional)"), { target: { value: "   " } });
+  fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Shoulder" } });
+  fireEvent.click(screen.getByTestId("add-symptom-action"));
+  fireEvent.change(screen.getAllByLabelText("Symptom name")[1]!, { target: { value: "Neck" } });
+  await showQuestionnairePhase("rating");
+  const first = within(screen.getAllByTestId("questionnaire-row")[0]!);
+  fireEvent.change(first.getByRole("combobox"), { target: { value: "positive" } });
+  fireEvent.click(first.getByRole("button", { name: "7" }));
+  const second = within(screen.getAllByTestId("questionnaire-row")[1]!);
+  fireEvent.click(second.getByRole("button", { name: "2" }));
+  fireEvent.click(second.getByRole("button", { name: "Move topic up" }));
   expect(saved.saveGroup).not.toHaveBeenCalled();
   expect(f.root.authenticatedDraft.store.getSnapshot()).toBeNull();
   expect(f.root.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
-  expect(await draft.finish()).toBe(true);
+  await submitQuestionnaire();
+  await screen.findByTestId("muscle-test-yes");
   const group = f.root.groupEngineStore.getSnapshot().activeGroupId!;
   const local = await f.root.groupEngineActions.getGroup(group);
   expect(local?.name).toBe("");

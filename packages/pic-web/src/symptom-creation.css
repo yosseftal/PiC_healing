@@ -54,6 +54,13 @@
 .pic-questionnaire-row__moves { display: flex; gap: var(--spacing-pic-calm-2); }
 .pic-questionnaire-row__moves button { inline-size: auto; }
 .pic-questionnaire-existing { list-style: decimal; padding-inline-start: 1.5rem; }
+.pic-questionnaire-row__scale { grid-column: 1 / -1; min-inline-size: 0; }
+.pic-questionnaire-rating-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 4px; }
+.pic-questionnaire-rating-buttons button { min-block-size: 48px; padding-inline: 4px; }
+.pic-questionnaire-rating-buttons button[aria-pressed="true"] {
+  background: var(--color-pic-sage-100);
+  border-color: var(--color-pic-sage-600);
+}
 @media (max-width: 480px) {
   .pic-symptom-form .pic-questionnaire-row { grid-template-columns: minmax(0, 1fr); }
 }

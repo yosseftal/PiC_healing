@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AppProviders } from "./app-providers";
 import { GuestFlowRouter } from "./guest-flow-router";
 import { compositionRoot } from "./composition-root";
 import { useAsyncAction } from "./use-async-action";
+import { fillQuestionnaireTopic, submitQuestionnaire } from "./questionnaire-test-helpers";
 import {
   resetGuestFlowFactsForTest, setGuestFlowSymptomAdditionComplete,
   setGuestFlowGroupFinalized, setGuestFlowSummaryAcknowledged,
@@ -87,9 +88,8 @@ it("waits for a slow create before re-evaluating loss, then removes the settled 
   });
   await mount();
   fireEvent.change(screen.getByLabelText("List name (optional)"), { target: { value: "Slow draft" } });
-  fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Neck" } });
-  fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "8" } });
-  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
+  await fillQuestionnaireTopic(0, "Neck", "8");
+  await submitQuestionnaire();
   await openReset();
   expect(screen.queryByRole("button", { name: "Discard draft and start new" })).toBeNull();
   await act(async () => { release(); });
@@ -136,18 +136,21 @@ it("settles the entire atomic submission and preserves the typed rows when its f
   const save = vi.spyOn(compositionRoot.repositoryPort.getProvider(), "saveGroup")
     .mockImplementationOnce(async () => { await paused; throw new Error("Storage unavailable"); });
   await mount();
-  fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Neck" } });
-  fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "8" } });
-  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
+  await fillQuestionnaireTopic(0, "Neck", "8");
+  await submitQuestionnaire();
   await waitFor(() => expect(save).toHaveBeenCalledOnce());
   await openReset();
   await act(async () => { release(); });
   await screen.findByRole("button", { name: "Retry starting new" });
   expect(compositionRoot.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
   expect(localStorage.getItem("pic:guest-repository:v1")).toBeNull();
-  expect((screen.getByLabelText("Symptom name") as HTMLInputElement).value).toBe("Neck");
-  expect((screen.getByLabelText("Interference / suffering intensity") as HTMLSelectElement).value).toBe("8");
   expect(screen.queryByRole("button", { name: "Discard draft and start new" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Close utilities" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByText("Neck")).toBeTruthy();
+  expect(within(screen.getByRole("group", { name: "Interference / suffering intensity" }))
+    .getByRole("button", { name: "8" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Open utilities" }));
   fireEvent.click(screen.getByRole("button", { name: "Retry starting new" }));
   fireEvent.click(await screen.findByRole("button", { name: "Discard draft and start new" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

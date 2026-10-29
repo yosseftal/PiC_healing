@@ -1,4 +1,4 @@
-import { enterQuestionnaire } from "./questionnaire-entry";
+import { chooseInitialIntensity, enterRating, enterQuestionnaire } from "./questionnaire-entry";
 import { readdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
@@ -28,7 +28,8 @@ test("shipped app completes Guest Group → Player → sovereign Persistence Gat
   await page.getByLabel("List name (optional)", { exact: true }).fill("Production journey");
   await page.getByLabel("Symptom name", { exact: true }).fill("Shoulder");
   await expect(page.getByTestId("revealed-prior-rating")).toHaveCount(0);
-  await page.getByLabel("Interference / suffering intensity", { exact: true }).selectOption("5");
+  await enterRating(page);
+  await chooseInitialIntensity(page, "Interference / suffering intensity", "5");
   await page.getByTestId("finish-symptom-addition").click();
   await page.getByTestId("muscle-test-yes").click();
   await page.getByTestId("confirm-group-summary").click();

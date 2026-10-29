@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fillQuestionnaireTopic, addQuestionnaireTopic, submitQuestionnaire } from "./questionnaire-test-helpers";
 import { App } from "./App";
 import { compositionRoot } from "./composition-root";
 import { resetGuestFlowFactsForTest } from "./guest-flow-facts";
@@ -27,7 +28,7 @@ it("ignores an old Back handler after confirmed reset", async () => {
 });
 
 it("retries failed finalization without repeating the successful actual answer", async () => {
-  await mount(); completeTopic();
+  await mount(); await completeTopic();
   await screen.findByTestId("muscle-test-yes");
   const id = compositionRoot.groupEngineStore.getSnapshot().activeGroupId!;
   const provider = compositionRoot.repositoryPort.getProvider();
@@ -49,7 +50,7 @@ it("retries failed finalization without repeating the successful actual answer",
 });
 
 it("waits for an admitted Yes including its finalize continuation before Back to the retained list", async () => {
-  await mount(); completeTopic(); await screen.findByTestId("muscle-test-yes");
+  await mount(); await completeTopic(); await screen.findByTestId("muscle-test-yes");
   const provider = compositionRoot.repositoryPort.getProvider();
   const save = provider.saveGroup.bind(provider);
   let release!: () => void;
@@ -72,11 +73,8 @@ async function mount() {
   await waitFor(() => expect(screen.queryByTestId("welcome-screen")).toBeNull());
   return view;
 }
-function completeTopic() {
-  fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Neck" } });
-  fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "8" } });
-  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
-}
+async function completeTopic() { await fillQuestionnaireTopic(0, "Neck", "8"); await submitQuestionnaire(); }
+
 it("returns from preparation to the exact unfinished input without creating or discarding work", async () => {
   await mount();
   fireEvent.change(screen.getByLabelText("List name (optional)"), { target: { value: "My list" } });
@@ -93,7 +91,7 @@ it("returns from preparation to the exact unfinished input without creating or d
 });
 
 it("revisits advisory, joint, summary and selection without rewriting an unchanged answered group", async () => {
-  const view = await mount(); completeTopic();
+  const view = await mount(); await completeTopic();
   fireEvent.click(await screen.findByTestId("muscle-test-no"));
   await screen.findByTestId("split-advisory");
   const id = compositionRoot.groupEngineStore.getSnapshot().activeGroupId!;
@@ -123,12 +121,9 @@ it("revisits advisory, joint, summary and selection without rewriting an unchang
 
 it("retains a failed summary priority intent across screen remounts", async () => {
   const view = await mount();
-  fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "First" } });
-  fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "3" } });
-  fireEvent.click(screen.getByTestId("add-symptom-action"));
-  const second = within(screen.getAllByTestId("questionnaire-row")[1]!);
-  fireEvent.change(second.getByLabelText("Symptom name"), { target: { value: "Second" } });
-  fireEvent.change(second.getByLabelText("Interference / suffering intensity"), { target: { value: "4" } });
+  await fillQuestionnaireTopic(0, "First", "3");
+  await addQuestionnaireTopic();
+  await fillQuestionnaireTopic(1, "Second", "4");
   fireEvent.click(screen.getByTestId("finish-symptom-addition"));
   fireEvent.click(await screen.findByTestId("muscle-test-yes"));
   await screen.findByTestId("confirm-group-summary");
@@ -140,7 +135,7 @@ it("retains a failed summary priority intent across screen remounts", async () =
 });
 
 it("retries a lost actual No response with the same aggregate, timestamp and revision", async () => {
-  await mount(); completeTopic(); await screen.findByTestId("muscle-test-no");
+  await mount(); await completeTopic(); await screen.findByTestId("muscle-test-no");
   const provider = compositionRoot.repositoryPort.getProvider();
   const save = provider.saveGroup.bind(provider);
   const writes = vi.spyOn(provider, "saveGroup").mockImplementationOnce(async (group) => {
@@ -157,7 +152,7 @@ it("retries a lost actual No response with the same aggregate, timestamp and rev
 });
 
 it("returns from preparation to the dismissed advisory and exact invoking control", async () => {
-  await mount(); completeTopic(); fireEvent.click(await screen.findByTestId("muscle-test-no"));
+  await mount(); await completeTopic(); fireEvent.click(await screen.findByTestId("muscle-test-no"));
   await screen.findByRole("button", { name: "Dismiss" });
   fireEvent.click(screen.getByTestId("dismiss-split-advisory"));
   screen.getByTestId("finalize-anyway").focus();
@@ -176,7 +171,7 @@ it("returns from preparation to the dismissed advisory and exact invoking contro
 });
 
 it("retains an added topic revision and its score when backing out of the fresh full-list question", async () => {
-  await mount(); completeTopic(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
+  await mount(); await completeTopic(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
   await screen.findByTestId("confirm-group-summary");
   const id = compositionRoot.groupEngineStore.getSnapshot().activeGroupId!;
   const before = await compositionRoot.groupEngineActions.getGroup(id);
@@ -184,22 +179,21 @@ it("retains an added topic revision and its score when backing out of the fresh 
   await screen.findByRole("button", { name: "Yes" });
   fireEvent.click(await screen.findByRole("button", { name: "Back" }));
   await screen.findByTestId("questionnaire-existing-row");
-  fireEvent.click(screen.getByTestId("add-symptom-action"));
-  fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Pending addition" } });
-  fireEvent.change(screen.getByLabelText("Interference / suffering intensity"), { target: { value: "9" } });
+  await addQuestionnaireTopic();
+  await fillQuestionnaireTopic(0, "Pending addition", "9");
   const rowId = screen.getByTestId("questionnaire-row").getAttribute("data-topic-id");
   fireEvent.click(screen.getByTestId("finish-symptom-addition"));
   await screen.findByRole("button", { name: "Yes" });
   fireEvent.click(await screen.findByRole("button", { name: "Back" }));
   await screen.findByTestId("questionnaire-row");
-  expect(screen.getByLabelText("Symptom name")).toHaveProperty("value", "Pending addition");
-  expect(screen.getByLabelText("Interference / suffering intensity")).toHaveProperty("value", "9");
+  expect(screen.getByText("Pending addition")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "9" }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByTestId("questionnaire-row").getAttribute("data-topic-id")).toBe(rowId);
   expect(await compositionRoot.groupEngineActions.getGroup(id)).toEqual(before);
 });
 
 it("allows Back when an in-flight catalog read fails", async () => {
-  await mount(); completeTopic(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
+  await mount(); await completeTopic(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
   await screen.findByTestId("confirm-group-summary");
   let reject!: (reason: Error) => void;
   vi.spyOn(compositionRoot.repositoryPort.getProvider(), "listTreatments")
@@ -212,7 +206,7 @@ it("allows Back when an in-flight catalog read fails", async () => {
 });
 
 it("gives an admitted Player start precedence over queued questionnaire Back", async () => {
-  await mount(); completeTopic(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
+  await mount(); await completeTopic(); fireEvent.click(await screen.findByTestId("muscle-test-yes"));
   fireEvent.click(await screen.findByTestId("confirm-group-summary"));
   await screen.findByTestId("guest-flow-pick-treatment");
   const provider = compositionRoot.repositoryPort.getProvider();
@@ -229,7 +223,7 @@ it("gives an admitted Player start precedence over queued questionnaire Back", a
 });
 
 it("does not apply the old No Continue while a replacement Yes is settling", async () => {
-  await mount(); completeTopic(); fireEvent.click(await screen.findByTestId("muscle-test-no"));
+  await mount(); await completeTopic(); fireEvent.click(await screen.findByTestId("muscle-test-no"));
   await screen.findByRole("button", { name: "Dismiss" });
   fireEvent.click(await screen.findByRole("button", { name: "Back" }));
   const oldContinue = await screen.findByRole("button", { name: "Continue" });
