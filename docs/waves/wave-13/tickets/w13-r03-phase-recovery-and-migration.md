@@ -100,9 +100,43 @@ through the main application seam. A passing snapshot alone does not prove keybo
 
 ## Resolution
 
-**Implementation:** Not started.
-**Evidence:** None from this documentation-generation turn.
-**AC evidence:** Record each AC ID with its test/manual result and command.
-**Decisions and deviations:** Record final behavior and any authorized scope deviation.
-**Remaining verification:** Record every unresolved environment, remote or manual gate.
+**Implementation (draft for orchestrator review):** Version 2 retains the presentation phase, confirmed membership IDs,
+logical focus and Guide return target in the existing tab storage key. Version 1 migrates to unconfirmed Listing.
+Only an unsubmitted Guest draft can regain editable phase/Guide state; account, attempted and revision drafts remain read-only.
+Named-row and membership prerequisites downgrade incompatible phases without changing rows. Retry closures remain in memory only.
+Guide and initial focus restoration are guarded by the current identity, generation, visible panel and recovery state.
+
+**AC evidence:**
+
+- AC-01/02: mounted `questionnaire-reload.test.tsx` migrates a v1 envelope with title, IDs `second`/`first`, names,
+  order, polarity and intensities 0/10 intact and unconfirmed Listing; v2 restores all three phases.
+- AC-03: mounted reload tests cover preparation return and input focus, Rating focus and Guide return. Production Chromium
+  covers all phases and actual focus in Hebrew/English plus Guide reload/return in both languages (10/10 including AC-06).
+- AC-04/05: mounted inconsistent confirmation and empty-row cases downgrade safely; malformed, unknown, oversized and
+  201-row envelopes are rejected; unrelated storage is retained.
+- AC-06/07: mounted attempted Guest and account recovery cases remain read-only; the attempted v2 case observes zero
+  `saveGroup` calls. Existing reset/navigation, revision and promotion suites exercise stale callbacks and exact retry guards.
+- AC-08/09: mounted storage read and write/invalidation failures retain usable in-memory work; size/row limits and
+  historical zero are checked. Zero remains unchanged and fails fresh submission validation without a provider write.
+- AC-10/11: existing owner, reset, promotion, membership and retry regressions are included in the strict local suite.
+  No engine, adapter, schema or dependency changes are made.
+
+**Evidence and limits:** First Rating tracer failed (`listing` versus `rating`), then passed. Two subsequent mounted
+focus/Guide cases failed before implementation and passed after. The first expanded production browser run failed 8/10;
+the next passed 8/10 with Guide reopening failing in both languages. The final run passed 10/10 after startup recovery
+restoration was corrected. Browser command from `packages/pic-web`: `node ../../node_modules/@playwright/test/cli.js test
+tests/questionnaire-recovery.browser.test.ts --project=chromium --workers=1 --output
+../../.scratch/w13-r03-browser-guide-final-output`; synthetic `https://fixture.invalid` transport was intercepted and the
+installed Chromium path was used. Logs are in this checkout's ignored `.scratch`.
+
+The strict local selection excludes `**/*.remote.test.*`, `**/happy-path-e2e.test.tsx` and names matching
+`promote path remote integration`; five embedded remote cases are filtered, not passed. A host interruption invalidated one
+run (477 passed, 6 failed, 6 skipped, four worker errors); five affected files passed 70/70 unchanged on serial rerun.
+Final strict local command from the checkout root: `node node_modules/vitest/vitest.mjs run packages/pic-web/src
+--exclude "**/*.remote.test.*" --exclude "**/happy-path-e2e.test.tsx" --testNamePattern
+"^(?!.*promote path remote integration)" --maxWorkers=2` passed 49 files, 510 tests, with five remote tests filtered
+(100.93 seconds). Independent specification and standards rechecks found no remaining findings; orchestrator closure remains
+pending. Typecheck, lint and dependency cruise passed on the current source; web dependency cruise reported 812 modules
+and 1,919 dependencies. No real remote authentication was run.
+Native accessibility, physical-device/manual QA and the existing practical-copy exception remain unresolved.
 

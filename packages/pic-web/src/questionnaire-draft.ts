@@ -11,6 +11,7 @@ export interface QuestionnaireSubmission { title: string; rows: CompletedTopic[]
 export type QuestionnairePhase = "listing" | "priority" | "rating";
 interface QuestionnaireDraft {
   phase: QuestionnairePhase;
+  confirmedMembership: string[] | null;
   phaseRevision: number;
   owner: string | null;
   attempted: boolean;
@@ -32,7 +33,7 @@ interface QuestionnaireDraft {
 }
 const blankTopic = (): TopicDraft => ({ id: crypto.randomUUID(), name: "", polarity: "negative", intensity: null });
 const emptyDraft = (): QuestionnaireDraft => ({
-  phase: "listing", phaseRevision: 0,
+  phase: "listing", confirmedMembership: null, phaseRevision: 0,
   owner: null,
   attempted: false, readOnly: false, storageUnavailable: false,
   title: "", rows: [blankTopic()], existing: null, revising: false, reviewing: false, answer: null,
@@ -67,7 +68,15 @@ export function createQuestionnaireDraft(deps: {
   let state = emptyDraft();
   if (deps.initial?.fields) {
     const { fields, owner } = deps.initial;
-    state = { ...state, ...fields, owner, readOnly: owner !== null || fields.attempted || fields.revising };
+    const editableGuest = owner === null && !fields.attempted && !fields.revising && deps.initial.groupId === null;
+    const named = fields.rows.length > 0 && fields.rows.every((row) => row.name.trim().length > 0);
+    const confirmed = deps.initial.schemaVersion === 2 ? deps.initial.confirmedMembership : null;
+    const membershipMatches = confirmed !== null && confirmed !== undefined && confirmed.length === fields.rows.length &&
+      new Set(confirmed).size === confirmed.length && fields.rows.every((row) => confirmed.includes(row.id));
+    const requested = editableGuest && deps.initial.schemaVersion === 2 ? deps.initial.phase : "listing";
+    const phase = !named ? "listing" : requested === "rating" && !membershipMatches ? "priority" : requested ?? "listing";
+    state = { ...state, ...fields, owner, phase, confirmedMembership: membershipMatches ? confirmed : null,
+      readOnly: !editableGuest };
   } else if (deps.initial?.owner) state = { ...state, owner: deps.initial.owner, readOnly: true };
   let revision = 0;
   let retry: (() => Promise<void>) | null = null;
@@ -206,6 +215,7 @@ export function createQuestionnaireDraft(deps: {
       if (!await deps.settlePhase("forward") || !editable() || epoch !== state.phaseRevision) return false;
       try { check(); } catch { return false; }
       update({ phase: state.phase === "listing" ? "priority" : "rating",
+        confirmedMembership: state.phase === "priority" ? state.rows.map((row) => row.id) : state.confirmedMembership,
         phaseRevision: state.phaseRevision + 1, invalid: false, removed: null });
       deps.phaseChanged("forward");
       return true;
@@ -231,7 +241,7 @@ export function createQuestionnaireDraft(deps: {
     add() {
       if (!editable() || state.phase !== "listing") return null;
       const row = blankTopic();
-      update({ rows: [...state.rows, row], answer: null, reviewing: false, removed: null });
+      update({ rows: [...state.rows, row], answer: null, reviewing: false, removed: null, confirmedMembership: null });
       return row.id;
     },
     remove(id: string) {
@@ -240,7 +250,7 @@ export function createQuestionnaireDraft(deps: {
       if (index < 0) return null;
       const removed = { row: state.rows[index]!, index };
       const rows = state.rows.filter((row) => row.id !== id);
-      update({ rows, answer: null, reviewing: false, invalid: rows.length === 0, removed });
+      update({ rows, answer: null, reviewing: false, invalid: rows.length === 0, removed, confirmedMembership: null });
       return rows[Math.min(index, rows.length - 1)]?.id ?? null;
     },
     undo() {

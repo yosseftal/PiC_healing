@@ -58,12 +58,17 @@ it("rejects a retained membership revision without a group", async () => {
   expect(screen.getByLabelText("Symptom name")).toHaveProperty("value", "");
   expect(root.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
 });
-it("restores unsubmitted Guest fields after reload without creating a group", async () => {
+it("migrates version 1 Guest fields to unconfirmed Listing without creating a group", async () => {
   vi.resetModules();
   const first = await boot();
   fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Pending before reload" } });
   await showQuestionnairePhase("rating");
   fireEvent.click(screen.getByRole("button", { name: "7" }));
+  const retained = JSON.parse(sessionStorage.getItem("pic-web.questionnaire.v1")!);
+  retained.schemaVersion = 1;
+  delete retained.phase;
+  delete retained.confirmedMembership;
+  sessionStorage.setItem("pic-web.questionnaire.v1", JSON.stringify(retained));
   first.view.unmount(); vi.resetModules();
   const second = await boot();
   expect(screen.getByLabelText("Symptom name")).toHaveProperty("value", "Pending before reload");
@@ -72,6 +77,153 @@ it("restores unsubmitted Guest fields after reload without creating a group", as
   await showQuestionnairePhase("rating");
   expect(screen.getByRole("button", { name: "7" }).getAttribute("aria-pressed")).toBe("true");
   expect(second.root.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
+});
+
+for (const phase of ["listing", "priority"] as const) {
+  it(`resumes an unsubmitted Guest draft in ${phase} after reload`, async () => {
+    vi.resetModules();
+    const first = await boot();
+    fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: `Retained ${phase}` } });
+    if (phase === "priority") await showQuestionnairePhase("priority");
+    const rows = first.root.questionnaire.store.getSnapshot().rows;
+    first.view.unmount(); vi.resetModules();
+    const second = await boot();
+    expect(second.root.questionnaire.store.getSnapshot().phase).toBe(phase);
+    expect(second.root.questionnaire.store.getSnapshot().rows).toEqual(rows);
+    expect(second.root.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
+  });
+}
+
+it("falls back to Priority when retained Rating has unconfirmed membership", async () => {
+  vi.resetModules();
+  const first = await boot();
+  fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Retained response" } });
+  await showQuestionnairePhase("rating");
+  fireEvent.click(screen.getByRole("button", { name: "7" }));
+  const retained = JSON.parse(sessionStorage.getItem("pic-web.questionnaire.v1")!);
+  retained.confirmedMembership = null;
+  sessionStorage.setItem("pic-web.questionnaire.v1", JSON.stringify(retained));
+  first.view.unmount(); vi.resetModules();
+  const second = await boot();
+  expect(second.root.questionnaire.store.getSnapshot().phase).toBe("priority");
+  expect(second.root.questionnaire.store.getSnapshot().rows).toEqual(retained.fields.rows);
+  expect(second.root.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
+});
+
+it("migrates exact version 1 row values including historical zero and leaves unrelated storage intact", async () => {
+  vi.resetModules();
+  const rows = [
+    { id: "second", name: "Second", polarity: "positive", intensity: 0 },
+    { id: "first", name: "First", polarity: "negative", intensity: 10 },
+  ];
+  sessionStorage.setItem("unrelated", "keep");
+  sessionStorage.setItem("pic-web.questionnaire.v1", JSON.stringify({
+    schemaVersion: 1, generation: 0, owner: null, groupId: null,
+    fields: { title: "Exact title", rows, revising: false, attempted: false },
+    location: "create-group", returnLocation: "create-group", focus: null,
+    advisory: false, advisoryDismissed: false, returnAdvisory: false,
+  }));
+  const { root } = await boot();
+  expect(root.questionnaire.store.getSnapshot()).toMatchObject({
+    title: "Exact title", rows, phase: "listing", confirmedMembership: null,
+  });
+  expect(sessionStorage.getItem("unrelated")).toBe("keep");
+  await showQuestionnairePhase("rating");
+  const write = vi.spyOn(root.repositoryPort.getProvider(), "saveGroup");
+  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
+  expect(write).not.toHaveBeenCalled();
+  expect(root.questionnaire.store.getSnapshot().rows).toEqual(rows);
+});
+
+it("falls back to Listing for an empty retained Rating without inventing rows", async () => {
+  vi.resetModules();
+  sessionStorage.setItem("pic-web.questionnaire.v1", JSON.stringify({
+    schemaVersion: 2, phase: "rating", confirmedMembership: [], generation: 0, owner: null, groupId: null,
+    fields: { title: "Empty", rows: [], revising: false, attempted: false },
+    location: "create-group", returnLocation: "create-group", focus: null,
+    advisory: false, advisoryDismissed: false, returnAdvisory: false,
+  }));
+  const { root } = await boot();
+  expect(root.questionnaire.store.getSnapshot()).toMatchObject({ phase: "listing", title: "Empty", rows: [] });
+  expect(root.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
+});
+
+it("does not restore a version 2 attempted draft as editable or replay its mutation", async () => {
+  vi.resetModules();
+  sessionStorage.setItem("pic-web.questionnaire.v1", JSON.stringify({
+    schemaVersion: 2, phase: "rating", confirmedMembership: ["row"], generation: 0, owner: null, groupId: null,
+    fields: { title: "Uncertain", rows: [{ id: "row", name: "Retained", polarity: "positive", intensity: 4 }],
+      revising: false, attempted: true },
+    location: "create-group", returnLocation: "create-group", focus: null,
+    advisory: false, advisoryDismissed: false, returnAdvisory: false,
+  }));
+  const { root } = await boot();
+  const write = vi.spyOn(root.repositoryPort.getProvider(), "saveGroup");
+  await screen.findByTestId("questionnaire-readonly-recovery");
+  await act(async () => expect(await root.questionnaire.actionsFor(0).finish()).toBe(false));
+  expect(write).not.toHaveBeenCalled();
+  expect(root.questionnaire.store.getSnapshot().rows[0]?.intensity).toBe(4);
+});
+
+it("resumes an unsubmitted Guest draft in Rating after reload", async () => {
+  vi.resetModules();
+  const first = await boot();
+  fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Retained rating" } });
+  await showQuestionnairePhase("rating");
+  fireEvent.click(screen.getByRole("button", { name: "7" }));
+  const rows = first.root.questionnaire.store.getSnapshot().rows;
+  first.view.unmount(); vi.resetModules();
+  const second = await boot();
+  expect(second.root.questionnaire.store.getSnapshot().phase).toBe("rating");
+  expect(second.root.questionnaire.store.getSnapshot().rows).toEqual(rows);
+  expect(screen.getByRole("button", { name: "7" }).getAttribute("aria-pressed")).toBe("true");
+  expect(second.root.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
+});
+
+it("returns from reloaded preparation to the retained Listing input and logical focus", async () => {
+  vi.resetModules();
+  const first = await boot();
+  const input = screen.getByLabelText("Symptom name");
+  fireEvent.change(input, { target: { value: "Help return" } });
+  input.focus();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await screen.findByTestId("questionnaire-preparation");
+  first.view.unmount(); vi.resetModules();
+  const second = await boot();
+  await screen.findByTestId("questionnaire-preparation");
+  fireEvent.click(screen.getByRole("button", { name: "Return to questionnaire" }));
+  await waitFor(() => expect(screen.getByLabelText("Symptom name")).toHaveProperty("value", "Help return"));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Symptom name")));
+  expect(second.root.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
+});
+
+it("restores the focused Rating control on direct reload", async () => {
+  vi.resetModules();
+  const first = await boot();
+  fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Focused" } });
+  await showQuestionnairePhase("rating");
+  const score = screen.getByRole("button", { name: "7" });
+  fireEvent.click(score);
+  score.focus();
+  first.view.unmount(); vi.resetModules();
+  await boot();
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "7" })));
+});
+
+it("reopens the guide after reload and returns to the retained questionnaire", async () => {
+  vi.resetModules();
+  const first = await boot();
+  fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Guide return" } });
+  await showQuestionnairePhase("rating");
+  fireEvent.click(screen.getByRole("button", { name: "Open utilities" }));
+  fireEvent.click(screen.getByTestId("education-guide-trigger"));
+  await screen.findByTestId("education-guide");
+  first.view.unmount(); vi.resetModules();
+  const second = await boot();
+  await screen.findByTestId("education-guide");
+  fireEvent.click(screen.getByRole("button", { name: /^Return$/ }));
+  await waitFor(() => expect(second.root.questionnaire.store.getSnapshot().phase).toBe("rating"));
+  expect(second.root.questionnaire.store.getSnapshot().rows[0]?.name).toBe("Guide return");
 });
 
 it("keeps saved Guest records on their existing recovery path", async () => {
@@ -100,6 +252,35 @@ for (const invalid of ['{"schemaVersion":99}', '{"schemaVersion":1,"fields":{"ro
     expect(root.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
   });
 }
+
+it("ignores oversized and over-row-limit envelopes without clearing unrelated storage", async () => {
+  const { readQuestionnaireWebRecovery } = await import("./questionnaire-web-recovery");
+  sessionStorage.setItem("unrelated", "keep");
+  const row = { name: "Topic", polarity: "negative", intensity: null };
+  const envelope = { schemaVersion: 2, phase: "listing", confirmedMembership: null, generation: 0,
+    owner: null, groupId: null, fields: { title: "", rows: Array.from({ length: 201 }, (_, i) => ({ ...row, id: `${i}` })),
+      revising: false, attempted: false }, location: "create-group", returnLocation: "create-group", focus: null,
+    advisory: false, advisoryDismissed: false, returnAdvisory: false };
+  for (const raw of [JSON.stringify(envelope), "x".repeat(262_145)]) {
+    sessionStorage.setItem("pic-web.questionnaire.v1", raw);
+    expect(readQuestionnaireWebRecovery()).toBeNull();
+    expect(sessionStorage.getItem("pic-web.questionnaire.v1")).toBe(raw);
+    expect(sessionStorage.getItem("unrelated")).toBe("keep");
+  }
+});
+
+it("keeps in-memory Guest work usable when retained storage cannot be read", async () => {
+  vi.resetModules();
+  const get = Storage.prototype.getItem;
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key) {
+    if (this === sessionStorage && key === "pic-web.questionnaire.v1") throw new Error("Read blocked");
+    return get.call(this, key);
+  });
+  const { root } = await boot();
+  fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "In memory" } });
+  expect(root.questionnaire.store.getSnapshot().rows[0]?.name).toBe("In memory");
+  expect(root.groupEngineStore.getSnapshot().activeGroupId).toBeNull();
+});
 
 it("reveals account recovery only to verified A and removes its text immediately when authority suspends", async () => {
   vi.resetModules();

@@ -16,6 +16,7 @@ export function createQuestionnaireNavigation(deps: {
     direction: "neutral" as "neutral" | "forward" | "backward",
     returnLocation: "create-group" as QuestionnaireLocation,
     returnAdvisory: false,
+    guideReturn: null as { location: QuestionnaireLocation; focus: string | null } | null,
   });
   let state = initial();
   if (deps.initial) {
@@ -23,6 +24,10 @@ export function createQuestionnaireNavigation(deps: {
     state = { ...state, location: retained.location, returnLocation: retained.returnLocation,
       advisory: retained.advisory, advisoryDismissed: retained.advisoryDismissed, focus: retained.focus };
     state.returnAdvisory = retained.returnAdvisory;
+    if (retained.owner === null && retained.groupId === null && retained.fields &&
+      !retained.fields.attempted && !retained.fields.revising &&
+      (retained.guideReturn?.location === "create-group" || retained.guideReturn?.location === "preparation"))
+      state.guideReturn = retained.guideReturn;
   }
   let lastFocus: string | null = state.focus;
   const listeners = new Set<() => void>();
@@ -64,6 +69,8 @@ export function createQuestionnaireNavigation(deps: {
     go: navigate,
     show(location: QuestionnaireLocation) { update({ location, direction: "forward", recovery: false }); },
     phaseChanged(direction: "forward" | "backward") { update({ direction, focus: null }); },
+    guideOpened(location: QuestionnaireLocation, focus: string | null) { update({ guideReturn: { location, focus } }); },
+    guideClosed() { update({ guideReturn: null }); },
     clear(forward = false) { update({ location: null, recovery: false, direction: forward ? "forward" : "neutral" }); },
     showAdvisory(fresh = false) {
       update({ advisory: true, direction: "forward", ...(fresh ? { advisoryDismissed: false } : {}) });
@@ -104,6 +111,10 @@ export function createQuestionnaireNavigation(deps: {
         showAdvisory: () => { if (current() && !deps.busy()) void navigate("joint-treatment", "forward", true); },
         dismissAdvisory: () => { if (current() && !deps.busy()) actions.dismissAdvisory(); },
         rememberFocus: (target: string) => { if (current()) actions.rememberFocus(target); },
+        guideOpened: (location: QuestionnaireLocation, focus: string | null) => {
+          if (current() && !deps.busy()) actions.guideOpened(location, focus);
+        },
+        guideClosed: () => { if (current()) actions.guideClosed(); },
       };
     },
   };

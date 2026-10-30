@@ -55,6 +55,7 @@ function AvailableEducationGuideEntry({
       if (educationBlocked || disabled) return;
       const focusToken = "test:education-guide-trigger";
       navigation.actions.rememberFocus(focusToken);
+      navigation.actions.guideOpened(location, focusToken);
       education.actions.openGuide(educationIdentity, { kind: "questionnaire", location, focusToken });
       onOpened();
     }}>

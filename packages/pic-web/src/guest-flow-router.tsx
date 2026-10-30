@@ -75,6 +75,33 @@ export function GuestFlowRouter() {
     !navigation.state.recovery && screen === "create-group" && navigation.state.location === null &&
     flowFacts.activeGroupId === null && flowFacts.activePlayerSessionId === null &&
     !hasEditedInquiryDraft && !hasMeaningfulQuestionnaireState;
+  const initialGuide = useRef(navigation.state.guideReturn);
+  const initialGeneration = useRef(generation);
+  useEffect(() => {
+    const target = initialGuide.current;
+    if (education.state.surface === "guide" || priorityRecovery || target === null || identity.owner !== null ||
+      generation !== initialGeneration.current || navigation.state.guideReturn !== target) return;
+    education.actions.openGuide(educationIdentity, { kind: "questionnaire", location: target.location,
+      focusToken: target.focus });
+  }, [education.actions, education.state.surface, educationIdentity, generation, identity.owner,
+    navigation.state.guideReturn, priorityRecovery]);
+  const restoredFocus = useRef(false);
+  const initialFocus = useRef(navigation.state.focus);
+  useEffect(() => {
+    if (restoredFocus.current || priorityRecovery || generation !== initialGeneration.current || initialGuide.current !== null ||
+      initialFocus.current === null || freshWelcome) return;
+    const focus = initialFocus.current;
+    const active = document.querySelector<HTMLElement>(".pic-horizontal-slide-panel:not([inert])");
+    const target = [...(active?.querySelectorAll<HTMLElement>("[data-navigation-focus], [data-testid], [data-move]") ?? [])]
+      .find((node) => {
+        const row = node.closest<HTMLElement>("[data-topic-id], [data-testid^='summary-symptom-']");
+        return node.dataset.navigationFocus === focus || `test:${node.dataset.testid}` === focus ||
+          node.dataset.move && `move:${row?.dataset.topicId ?? row?.dataset.testid}:${node.dataset.move}` === focus;
+      });
+    const dialogs = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')]
+      .filter((dialog) => dialog.dataset.state !== "closed" && !dialog.closest('[aria-hidden="true"]'));
+    if (target && dialogs.length === 0) { restoredFocus.current = true; target.focus(); }
+  }, [freshWelcome, generation, priorityRecovery]);
   useEffect(() => {
     education.actions.synchronize(educationIdentity);
     if (priorityRecovery) {
@@ -119,6 +146,7 @@ export function GuestFlowRouter() {
     screen === "create-group" ? `${screen}:${questionnaire.state.phase}` : screen;
   const returnFromGuide = () => {
     const target = education.actions.returnFromGuide(educationIdentity);
+    navigation.actions.guideClosed();
     if (target?.focusToken) navigation.actions.rememberFocus(target.focusToken);
     if (target?.kind === "questionnaire") {
       if (target.location !== screen) navigation.actions.show(target.location);

@@ -1014,7 +1014,7 @@ function persistQuestionnaireWebDraft() {
     questionnaire.storageStatus(saveQuestionnaireWebRecovery(retainedWebDraft));
     return;
   }
-  const dirty = draft.readOnly || draft.revising || activeGroupId === null &&
+  const dirty = draft.readOnly || draft.revising || presentation.guideReturn !== null || activeGroupId === null &&
     (draft.title.length > 0 || draft.rows.length > 1 || draft.rows.some((row) =>
       row.name.length > 0 || row.intensity !== null || row.polarity !== "negative")) ||
     draft.attempted && (draft.busy || draft.recovery) || summaryPriority.store.getSnapshot().pending !== null;
@@ -1023,7 +1023,8 @@ function persistQuestionnaireWebDraft() {
     return;
   }
   const saved = saveQuestionnaireWebRecovery({
-    schemaVersion: 1, generation: inquiryGenerationStore.getSnapshot(), owner: questionnaireOwner(), groupId: activeGroupId,
+    schemaVersion: 2, phase: draft.phase, confirmedMembership: draft.confirmedMembership, guideReturn: presentation.guideReturn,
+    generation: inquiryGenerationStore.getSnapshot(), owner: questionnaireOwner(), groupId: activeGroupId,
     fields: dirty ? { title: draft.title, rows: draft.rows, revising: draft.revising,
       attempted: draft.attempted || summaryPriority.store.getSnapshot().pending !== null } : null,
     location: presentation.location, returnLocation: presentation.returnLocation, focus: presentation.focus,

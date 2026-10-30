@@ -1,11 +1,14 @@
-import type { TopicDraft } from "./questionnaire-draft";
+import type { QuestionnairePhase, TopicDraft } from "./questionnaire-draft";
 import type { QuestionnaireLocation } from "./questionnaire-navigation";
 
 const KEY = "pic-web.questionnaire.v1";
 const MAX_CHARACTERS = 262_144;
 let writeSafe = true;
 export interface QuestionnaireWebRecovery {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
+  phase?: QuestionnairePhase;
+  confirmedMembership?: string[] | null;
+  guideReturn?: { location: QuestionnaireLocation; focus: string | null } | null;
   generation: number;
   owner: string | null;
   groupId: string | null;
@@ -23,7 +26,7 @@ const record = (value: unknown): value is Record<string, unknown> => value !== n
 const shortText = (value: unknown): value is string => typeof value === "string" && value.length <= 16_384;
 const id = (value: unknown) => typeof value === "string" && value.length > 0 && value.length <= 256;
 function valid(value: unknown): value is QuestionnaireWebRecovery {
-  if (!record(value) || value.schemaVersion !== 1 || !Number.isSafeInteger(value.generation) ||
+  if (!record(value) || value.schemaVersion !== 1 && value.schemaVersion !== 2 || !Number.isSafeInteger(value.generation) ||
     Number(value.generation) < 0 || value.owner !== null && !id(value.owner) ||
     value.groupId !== null && !id(value.groupId) ||
     value.location !== null && !location(value.location) ||
@@ -34,6 +37,12 @@ function valid(value: unknown): value is QuestionnaireWebRecovery {
     value.location !== "preparation" && value.location !== "create-group" ||
     value.returnLocation !== "preparation" && value.returnLocation !== "create-group" ||
     value.advisory || value.returnAdvisory)) return false;
+  if (value.schemaVersion === 2 && (value.phase !== "listing" && value.phase !== "priority" && value.phase !== "rating" ||
+    value.confirmedMembership !== null && (!Array.isArray(value.confirmedMembership) ||
+      value.confirmedMembership.length > 200 || !value.confirmedMembership.every(id)))) return false;
+  if (value.schemaVersion === 2 && value.guideReturn != null && (!record(value.guideReturn) ||
+    !location(value.guideReturn.location) || value.guideReturn.focus !== null && !shortText(value.guideReturn.focus)))
+    return false;
   if (value.fields === null) return true;
   const fields = value.fields;
   if (!record(fields) || !shortText(fields.title) || typeof fields.revising !== "boolean" ||
@@ -56,7 +65,9 @@ export function readQuestionnaireWebRecovery(): QuestionnaireWebRecovery | null 
     const value: unknown = JSON.parse(raw);
     if (!valid(value)) return null;
     return {
-      schemaVersion: 1, generation: value.generation, owner: value.owner, groupId: value.groupId,
+      schemaVersion: value.schemaVersion, generation: value.generation, owner: value.owner, groupId: value.groupId,
+      ...(value.schemaVersion === 2 ? { phase: value.phase, confirmedMembership: value.confirmedMembership,
+        guideReturn: value.guideReturn ?? null } : {}),
       fields: value.fields === null ? null : {
         title: value.fields.title, revising: value.fields.revising, attempted: value.fields.attempted,
         rows: value.fields.rows.map(({ id, name, polarity, intensity }) => ({ id, name, polarity, intensity })),
