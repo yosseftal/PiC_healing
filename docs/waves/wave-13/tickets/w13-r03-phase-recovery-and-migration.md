@@ -135,8 +135,8 @@ run (477 passed, 6 failed, 6 skipped, four worker errors); five affected files p
 Final strict local command from the checkout root: `node node_modules/vitest/vitest.mjs run packages/pic-web/src
 --exclude "**/*.remote.test.*" --exclude "**/happy-path-e2e.test.tsx" --testNamePattern
 "^(?!.*promote path remote integration)" --maxWorkers=2` passed 49 files, 510 tests, with five remote tests filtered
-(100.93 seconds). Independent specification and standards rechecks found no remaining findings; orchestrator closure remains
-pending. Typecheck, lint and dependency cruise passed on the current source; web dependency cruise reported 812 modules
+(100.93 seconds). Independent specification and standards rechecks found no remaining findings; local-scope closure is
+recorded below. Typecheck, lint and dependency cruise passed on the current source; web dependency cruise reported 812 modules
 and 1,919 dependencies. No real remote authentication was run.
 Native accessibility, physical-device/manual QA and the existing practical-copy exception remain unresolved.
 

@@ -140,13 +140,15 @@ Do not cherry-pick or alter the other checkout. No engine, adapter, SQL, seed, d
 Browser runners share ports 4173/4174: obtain the orchestrator's execution slot before launching a browser suite.
 All six original briefs are available. Per-ticket branch briefs and the ownership ledger supplement their frozen quotes.
 
-## Verified parallel frontier
+## Historical R02/R04 verified frontier
 
 R02 and R04 are closed for the authorized local scope. R03 and R05 are ready to execute in parallel; R06 awaits both.
 Root stopped at this clean frontier under the requested context-safety protocol; no R03/R05 agent was dispatched.
 
 - [R02/R04 verification and review](audits/w13-r02-r04-verification-and-review.md)
 - [R02/R04 parallel checkpoint and next entry](handoffs/w13-r02-r04-parallel-checkpoint.md)
+
+- [R03/R05 verification and independent review](audits/w13-r03-r05-verification-and-review.md)
 
 ## R03/R05 execution frontier (2026-10-30)
 
