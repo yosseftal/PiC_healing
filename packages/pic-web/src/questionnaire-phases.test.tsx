@@ -8,7 +8,9 @@ import { resetGuestFlowFactsForTest } from "./guest-flow-facts";
 import { advanceInquiryGeneration, inquiryGenerationStore, trackFlowOperation } from "./inquiry-lifecycle";
 import { fillQuestionnaireTopic, showQuestionnairePhase, submitQuestionnaire } from "./questionnaire-test-helpers";
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); resetGuestFlowFactsForTest(); localStorage.clear(); sessionStorage.clear(); });
+afterEach(() => {
+  cleanup(); vi.restoreAllMocks(); resetGuestFlowFactsForTest(); localStorage.clear(); sessionStorage.clear();
+});
 
 it("lists names, confirms priority, then rates without accepting captured out-of-phase edits", async () => {
   localStorage.setItem("pic-web.locale.v1", "en");
@@ -24,7 +26,7 @@ it("lists names, confirms priority, then rates without accepting captured out-of
   });
   expect(compositionRoot.questionnaire.store.getSnapshot().rows[0]).toMatchObject({ intensity: null, polarity: "negative" });
   expect(screen.queryByLabelText("Polarity")).toBeNull();
-  expect(screen.queryByRole("button", { name: "Move topic up" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Move topic up/ })).toBeNull();
   fireEvent.change(screen.getByLabelText("Symptom name"), { target: { value: "Neck" } });
   fireEvent.click(screen.getByRole("button", { name: "Review priorities" }));
   await screen.findByRole("button", { name: "Confirm order" });
@@ -168,13 +170,13 @@ it("removes an accidental blank topic and restores it with its original identity
   fireEvent.change(await screen.findByLabelText("Symptom name"), { target: { value: "Neck" } });
   fireEvent.click(screen.getByTestId("add-symptom-action"));
   const before = structuredClone(compositionRoot.questionnaire.store.getSnapshot().rows);
-  fireEvent.click(screen.getAllByRole("button", { name: "Remove topic" })[1]!);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Remove topic/ })[1]!);
   expect(compositionRoot.questionnaire.store.getSnapshot().rows).toEqual([before[0]]);
   view.unmount();
   render(<AppProviders><GuestFlowRouter /></AppProviders>);
-  fireEvent.click(await screen.findByRole("button", { name: "Undo removal" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Undo removal/ }));
   expect(compositionRoot.questionnaire.store.getSnapshot().rows).toEqual(before);
-  fireEvent.click(screen.getAllByRole("button", { name: "Remove topic" })[1]!);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Remove topic/ })[1]!);
   fireEvent.click(screen.getByRole("button", { name: "Review priorities" }));
   await screen.findByRole("button", { name: "Confirm order" });
 });
@@ -184,12 +186,12 @@ it("keeps an empty list recoverable and focuses Add after removing its last topi
   render(<AppProviders><GuestFlowRouter /></AppProviders>);
   fireEvent.click(await screen.findByTestId("welcome-start"));
   fireEvent.change(await screen.findByLabelText("List name (optional)"), { target: { value: "Retained title" } });
-  fireEvent.click(screen.getByRole("button", { name: "Remove topic" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Remove topic/ }));
   expect(screen.getByTestId("add-symptom-action")).toBe(document.activeElement);
   expect(screen.getByText("Add at least one topic to continue.")).toBeTruthy();
   expect(compositionRoot.questionnaire.store.getSnapshot().storageUnavailable).toBe(false);
   expect(JSON.parse(sessionStorage.getItem("pic-web.questionnaire.v1")!).fields.rows).toEqual([]);
-  fireEvent.click(screen.getByRole("button", { name: "Undo removal" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Undo removal/ }));
   expect(document.activeElement).toBe(screen.getByLabelText("Symptom name"));
 });
 
@@ -205,12 +207,43 @@ it("restores the selected duplicate by ID, values and position after returning f
   await fillQuestionnaireTopic(1, "Neck", "8", true);
   const before = structuredClone(compositionRoot.questionnaire.store.getSnapshot().rows);
   await showQuestionnairePhase("listing");
-  fireEvent.click(screen.getAllByRole("button", { name: "Remove topic" })[0]!);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Remove topic/ })[0]!);
   expect(compositionRoot.questionnaire.store.getSnapshot().rows).toEqual([before[1]]);
-  fireEvent.click(screen.getByRole("button", { name: "Undo removal" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Undo removal/ }));
   expect(compositionRoot.questionnaire.store.getSnapshot().rows).toEqual(before);
   expect(document.activeElement).toBe(screen.getAllByLabelText("Symptom name")[0]);
   await showQuestionnairePhase("rating");
   expect(compositionRoot.questionnaire.store.getSnapshot().rows).toEqual(before);
   expect(save).not.toHaveBeenCalled();
+});
+
+it.each(["en", "he"])("%s names duplicate and blank row actions by topic and current position", async (locale) => {
+  localStorage.setItem("pic-web.locale.v1", locale);
+  render(<AppProviders><GuestFlowRouter /></AppProviders>);
+  fireEvent.click(await screen.findByTestId("welcome-start"));
+  const name = locale === "en" ? "Symptom name" : "שם הסימפטום";
+  fireEvent.change(await screen.findByLabelText(name), { target: { value: "Neck צוואר" } });
+  fireEvent.click(screen.getByTestId("add-symptom-action"));
+  expect(screen.getByRole("button", { name: locale === "en" ? "Remove topic: \u2068Unnamed topic\u2069 (priority \u20682\u2069)" :
+    "הסרת נושא: \u2068נושא ללא שם\u2069 (סדר עדיפות \u20682\u2069)" })).toBeTruthy();
+  fireEvent.change(screen.getAllByLabelText(name)[1]!, { target: { value: "Neck צוואר" } });
+  const removeName = locale === "en" ? "Remove topic: \u2068Neck צוואר\u2069 (priority \u20682\u2069)" :
+    "הסרת נושא: \u2068Neck צוואר\u2069 (סדר עדיפות \u20682\u2069)";
+  fireEvent.click(screen.getByRole("button", { name: removeName }));
+  fireEvent.click(screen.getByRole("button", { name: locale === "en" ?
+    "Undo removal: \u2068Neck צוואר\u2069 (priority \u20682\u2069)" :
+    "ביטול ההסרה: \u2068Neck צוואר\u2069 (סדר עדיפות \u20682\u2069)" }));
+  fireEvent.click(screen.getByTestId("finish-symptom-addition"));
+  await screen.findByRole("button", { name: locale === "en" ?
+    "Move topic up: \u2068Neck צוואר\u2069 (priority \u20682\u2069)" :
+    "העלאת הנושא בסדר העדיפות: \u2068Neck צוואר\u2069 (סדר עדיפות \u20682\u2069)" });
+  const beforeIds = screen.getAllByTestId("questionnaire-row").map((row) => row.getAttribute("data-topic-id"));
+  fireEvent.click(screen.getByRole("button", { name: locale === "en" ?
+    "Move topic up: \u2068Neck צוואר\u2069 (priority \u20682\u2069)" :
+    "העלאת הנושא בסדר העדיפות: \u2068Neck צוואר\u2069 (סדר עדיפות \u20682\u2069)" }));
+  expect(screen.getAllByTestId("questionnaire-row").map((row) => row.getAttribute("data-topic-id")))
+    .toEqual([beforeIds[1], beforeIds[0]]);
+  expect(document.activeElement?.getAttribute("aria-label")).toBe(locale === "en" ?
+    "Move topic down: \u2068Neck צוואר\u2069 (priority \u20681\u2069)" :
+    "הורדת הנושא בסדר העדיפות: \u2068Neck צוואר\u2069 (סדר עדיפות \u20681\u2069)");
 });

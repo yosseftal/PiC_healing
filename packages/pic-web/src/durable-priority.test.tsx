@@ -27,7 +27,7 @@ async function prepare(locale = "en") {
 
 it.each(["en", "he"])("moves a committed topic through composition with focus and unchanged data in %s", async (locale) => {
   const { id, before } = await prepare(locale);
-  const upLabel = locale === "en" ? "Move topic up" : "העלאת הנושא בסדר העדיפות";
+  const upLabel = locale === "en" ? /^Move topic up:/ : /^העלאת הנושא בסדר העדיפות:/;
   const announcement = locale === "en" ? "Topic moved to priority " : "הנושא עבר לסדר עדיפות ";
   const last = before.symptoms[2]!;
   const row = screen.getByTestId(`summary-symptom-${last.id}`);
@@ -59,7 +59,7 @@ it("shows committed order only and retries a lost successful response without mo
   });
   const last = before.symptoms[2]!;
   const row = screen.getByTestId(`summary-symptom-${last.id}`);
-  fireEvent.click(within(row).getByRole("button", { name: "Move topic up" }));
+  fireEvent.click(within(row).getByRole("button", { name: /^Move topic up:/ }));
   await waitFor(() => expect(write).toHaveBeenCalledOnce());
   expect(row.querySelector("p")?.textContent).toBe("Priority 3");
   expect(screen.getByTestId("priority-announcement").textContent).toBe("");
@@ -81,7 +81,7 @@ it("refreshes a conflict and keeps its exact requested permutation for explicit 
   const last = before.symptoms[2]!;
   await act(async () => { await actions.rate(last.id, { intensity: 6, polarity: "positive" }); });
   const row = screen.getByTestId(`summary-symptom-${last.id}`);
-  fireEvent.click(within(row).getByRole("button", { name: "Move topic up" }));
+  fireEvent.click(within(row).getByRole("button", { name: /^Move topic up:/ }));
   await screen.findByText("The list changed. The current order is shown and your request is retained for retry.");
   expect(row.querySelector("p")?.textContent).toBe("Priority 3");
   expect(screen.getByTestId("priority-announcement").textContent).toBe("");
@@ -103,7 +103,7 @@ it("retains an incompatible permutation after a concurrent append until the Even
       orderedSymptomIds: [...before.symptoms.map((row) => row.id), added],
       answer: "together", answeredAt: "2026-10-26T03:04:05Z" });
   });
-  fireEvent.click(within(screen.getByTestId(`summary-symptom-${last.id}`)).getByRole("button", { name: "Move topic up" }));
+  fireEvent.click(within(screen.getByTestId(`summary-symptom-${last.id}`)).getByRole("button", { name: /^Move topic up:/ }));
   await screen.findByRole("button", { name: "Try this priority change again" });
   expect(screen.getByText("New concern")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Try this priority change again" }));

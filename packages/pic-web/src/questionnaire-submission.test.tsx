@@ -53,13 +53,13 @@ it("commits duplicate names and locally reordered rows once, then records the ac
   await fill(2, "Strength", "8", true);
   const third = screen.getAllByTestId("questionnaire-row")[2]!;
   const id = third.getAttribute("data-topic-id");
-  fireEvent.click(within(third).getByRole("button", { name: "Move topic up" }));
-  expect(document.activeElement).toBe(within(third).getByRole("button", { name: "Move topic up" }));
-  fireEvent.click(within(third).getByRole("button", { name: "Move topic up" }));
+  fireEvent.click(within(third).getByRole("button", { name: /^Move topic up:/ }));
+  expect(document.activeElement).toBe(within(third).getByRole("button", { name: /^Move topic up:/ }));
+  fireEvent.click(within(third).getByRole("button", { name: /^Move topic up:/ }));
   expect(screen.getAllByTestId("questionnaire-row")[0]!.getAttribute("data-topic-id")).toBe(id);
-  expect(document.activeElement).toBe(within(third).getByRole("button", { name: "Move topic down" }));
+  expect(document.activeElement).toBe(within(third).getByRole("button", { name: /^Move topic down:/ }));
   expect(screen.getAllByRole("status").some((item) => item.textContent === "Topic moved to priority 1")).toBe(true);
-  expect((within(third).getByRole("button", { name: "Move topic up" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((within(third).getByRole("button", { name: /^Move topic up:/ }) as HTMLButtonElement).disabled).toBe(true);
   expect(save).not.toHaveBeenCalled();
   expect(hasInquiryDraft()).toBe(true);
   fireEvent.click(screen.getByTestId("finish-symptom-addition"));
@@ -137,7 +137,7 @@ it("retains typed row names, scores, polarity and order across transient screen 
   await fill(0, "One", "1"); await addQuestionnaireTopic(); await fill(1, "Two", "10", true);
   const second = screen.getAllByTestId("questionnaire-row")[1]!;
   const id = second.getAttribute("data-topic-id");
-  fireEvent.click(within(second).getByRole("button", { name: "Move topic up" }));
+  fireEvent.click(within(second).getByRole("button", { name: /^Move topic up:/ }));
   view.unmount(); await mount(false);
   expect(screen.getAllByTestId("questionnaire-row")[0]!.getAttribute("data-topic-id")).toBe(id);
   expect(within(screen.getAllByTestId("questionnaire-row")[0]!).getByText("Two")).toBeTruthy();
@@ -262,8 +262,8 @@ it.each(["remove", "add", "undo"] as const)(
     const rows = screen.getAllByTestId("questionnaire-row");
     if (change === "add") fireEvent.click(screen.getByTestId("add-symptom-action"));
     else {
-      fireEvent.click(within(rows[0]!).getByRole("button", { name: "Remove topic" }));
-      if (change === "undo") fireEvent.click(screen.getByRole("button", { name: "Undo removal" }));
+      fireEvent.click(within(rows[0]!).getByRole("button", { name: /^Remove topic:/ }));
+      if (change === "undo") fireEvent.click(screen.getByRole("button", { name: /^Undo removal:/ }));
     }
     await act(async () => {
       expect(await old.respondJoint("yes")).toBe(false);
@@ -286,7 +286,7 @@ it("retains many additions, text, ratings, stable IDs and full order when return
   await addQuestionnaireTopic(); await fill(0, "Ease", "8", true);
   await addQuestionnaireTopic(); await fill(1, "Sleep", "1");
   const ids = screen.getAllByTestId("questionnaire-row").map((row) => row.getAttribute("data-topic-id"));
-  fireEvent.click(within(screen.getAllByTestId("questionnaire-row")[1]!).getByRole("button", { name: "Move topic up" }));
+  fireEvent.click(within(screen.getAllByTestId("questionnaire-row")[1]!).getByRole("button", { name: /^Move topic up:/ }));
   await finish(); await screen.findByTestId("muscle-test-yes");
   await editList();
   expect(screen.getAllByTestId("questionnaire-row").map((row) => row.getAttribute("data-topic-id"))).toEqual(ids.reverse());
@@ -352,8 +352,8 @@ it.each(["yes", "no"] as const)("pure editor reorder preserves the committed %s 
   await editList();
   await showQuestionnairePhase("priority");
   const last = screen.getAllByTestId("questionnaire-existing-row")[1]!;
-  fireEvent.click(within(last).getByRole("button", { name: "Move topic up" }));
-  expect(document.activeElement).toBe(within(last).getByRole("button", { name: "Move topic down" }));
+  fireEvent.click(within(last).getByRole("button", { name: /^Move topic up:/ }));
+  expect(document.activeElement).toBe(within(last).getByRole("button", { name: /^Move topic down:/ }));
   await finish(); await screen.findByTestId("confirm-group-summary");
   expect(screen.queryByTestId("muscle-test-yes")).toBeNull();
   const after = (await compositionRoot.groupEngineActions.getGroup(id))!;
@@ -412,7 +412,7 @@ it("freezes an unanswered list revision with a new first topic through a lost fl
   const id = compositionRoot.groupEngineStore.getSnapshot().activeGroupId!;
   const before = (await compositionRoot.groupEngineActions.getGroup(id))!;
   await editList(); await addQuestionnaireTopic(); await fill(0, "New first", "9", true);
-  fireEvent.click(within(screen.getByTestId("questionnaire-row")).getByRole("button", { name: "Move topic up" }));
+  fireEvent.click(within(screen.getByTestId("questionnaire-row")).getByRole("button", { name: /^Move topic up:/ }));
   const provider = compositionRoot.repositoryPort.getProvider();
   const original = provider.saveGroup.bind(provider);
   const save = vi.spyOn(provider, "saveGroup").mockImplementationOnce(async (group) => {
@@ -476,7 +476,7 @@ it("retains a stale editor reorder until explicit review and retry instead of ov
   await editList();
   await showQuestionnairePhase("priority");
   fireEvent.click(within(screen.getAllByTestId("questionnaire-existing-row")[2]!)
-    .getByRole("button", { name: "Move topic up" }));
+    .getByRole("button", { name: /^Move topic up:/ }));
   const intended = [base.symptoms[0]!.id, base.symptoms[2]!.id, base.symptoms[1]!.id];
   const provider = compositionRoot.repositoryPort.getProvider();
   const canonical = await provider.reorderSymptoms(id,

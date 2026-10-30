@@ -102,9 +102,101 @@ through the main application seam. A passing snapshot alone does not prove keybo
 
 ## Resolution
 
-**Implementation:** Not started.
-**Evidence:** None from this documentation-generation turn.
-**AC evidence:** Record each AC ID with its test/manual result and command.
-**Decisions and deviations:** Record final behavior and any authorized scope deviation.
-**Remaining verification:** Record every unresolved environment, remote or manual gate.
+**Implementation:** Completed in the isolated R05 checkout, based on `e1df4b8`, 2026-10-30.
+This Resolution is the branch handoff draft; the orchestrator owns integration, index updates and ticket closure.
+The atomic implementation commit uses the subject `[W13-R05] Preserve rating focus and recover summary reads`.
+
+Re-rating focuses the loaded topic heading and returns to that topic's action after cancellation or successful save.
+A missing action, including an unavailable summary, falls back to the summary heading. Focus observes action identity,
+owner/inquiry replacement, pending loading, active dialogs and hidden/inert panels. R04 Finish invoker capture is unchanged.
+Move/remove/Undo/re-rate names include localized topic and position context, with an unnamed-topic fallback and Unicode
+isolation for literal inserts. Existing navigation identities remain unchanged. Current rating endpoints are associated
+with the intensity input; no prior dimension is used as input or live-status content.
+
+Initial summary reads now distinguish loading, ready and unavailable. Retry calls only the public group read.
+Confirmed ratings expose a localized Refresh summary action and retain their exactly-once write guard.
+Ordinary superseded reads are discarded; a superseded required refresh rejects so it cannot clear confirmed-rating recovery.
+No engine, adapter, SQL, seed, dependency, lockfile, persistence API or generic retry-framework changes were made.
+
+### AC evidence
+
+All rows describe automated local evidence; native assistive and physical-device checks remain distinct below.
+Test files are under `packages/pic-web`; named suites were run by the commands below.
+
+| AC | Evidence |
+| --- | --- |
+| AC-01 | `summary-presentation` unit/browser: ready heading focus; four keyboard locale/layout/motion cases. |
+| AC-02 | Same suites: cancel/save return to the invoking topic; missing topic and unavailable-summary heading fallbacks. |
+| AC-03 | Mounted tests: delayed load, pending save, dialog containment, inert panel and replaced action scope. |
+| AC-04 | `questionnaire-phases`: exact Hebrew/English duplicate and blank names, Undo, stable IDs and reordered positions. |
+| AC-05 | Initial validation/endpoint regressions retained; blind endpoints associated; announcements contain no history. |
+| AC-06 | R04 localized/native disabled semantics retained; four `uniform-actions` geometry cases pass within 1 CSS pixel. |
+| AC-07 | Separate loading/unavailable/ready mounted and bilingual browser cases; explicit Retry and enabled Back. |
+| AC-08 | Read-retry tests preserve the aggregate, zero provider saves/ratings and unchanged mutation counters. |
+| AC-09 | Late owner/provider/inquiry callbacks and older reads cannot replace the current summary or replay old Retry. |
+| AC-10 | Confirmed refresh failure and required-read/remount race retain recovery; successful Retry still rates once. |
+| AC-11 | Real prior zero stays absent until explicit Reveal; no prefill, adjacent history or automatic disclosure. |
+| AC-12 | Keyboard phases/help/removal/Undo/reorder/re-rating in Hebrew/English, narrow/wide and reduced/ordinary motion. |
+
+### Verification and commands
+
+Final frozen source: **49 files, 513 local tests passed, 5 embedded remote tests filtered/skipped** in 161.89 seconds.
+Log: `.scratch/r05-renewed-local.log`. Targeted summary/phase suites passed **33 tests** after the review correction.
+
+```powershell
+node node_modules/vitest/vitest.mjs run packages/pic-web/src `
+  --exclude "**/*.remote.test.*" --exclude "**/happy-path-e2e.test.tsx" `
+  --testNamePattern "^(?!.*promote path remote integration)" --maxWorkers=2
+```
+
+Final frozen Chromium gate: **46/46 passed**, no retries, in 1.9 minutes.
+Log/output: `.scratch/r05-reviewed-browser.log` and `.scratch/r05-reviewed-browser/`.
+The orchestrator serialized browser ports 4173/4174; all runtime, fixtures and test sources stayed frozen during each run.
+
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH='C:/Users/benda/AppData/Local/ms-playwright'
+$env:VITE_SUPABASE_URL='https://fixture.invalid'
+$env:VITE_SUPABASE_ANON_KEY='fixture-public-key'
+node ../../node_modules/@playwright/test/cli.js test `
+  tests/summary-presentation.browser.test.ts tests/questionnaire.browser.test.ts `
+  tests/durable-priority.browser.test.ts tests/uniform-actions.browser.test.ts `
+  tests/w13-integrated-journeys.browser.test.ts tests/questionnaire-navigation.browser.test.ts `
+  tests/membership-revision.browser.test.ts tests/returning-identity.browser.test.ts `
+  tests/inquiry-reset.browser.test.ts tests/uniform-dismissal.browser.test.ts `
+  --workers=2 --output ../../.scratch/r05-reviewed-browser
+```
+
+The browser command ran from `packages/pic-web`; local/statics ran from the checkout root.
+`npm run typecheck`, `npm run lint` and `npm run depcruise --workspaces --if-present` passed on final source.
+Logs: `.scratch/r05-reviewed-{typecheck,lint,depcruise}.log`.
+`git diff --check` passes; all changed TypeScript/TSX/CSS source lines are at most 130 characters.
+
+### Red/green, review and earlier failures
+
+- Initial-read Retry red: 1 failed; green: 1 passed. Focus red: 1 unit and 1 real-browser failure;
+  green: 1 unit and all 4 bilingual layout/motion browser cases.
+- Contextual-name red: 2 failed; green: 2 passed. An initial harness attempt needed its destination awaited first.
+- Blind endpoint association red: 1 failed; green: 1 passed.
+  Unavailable-summary focus fallback red: 1 failed/1 passed; green: 2 passed.
+- An intermediate targeted run had three stale expected strings; corrected expectations passed without dropping assertions.
+- Independent Standards review reported zero findings. Spec review found the superseded-required-refresh race (AC-10).
+  Its mounted remount/public-read regression failed first, then passed after the bounded fix; Spec re-review accepted it.
+- First broad local gate passed 512 tests before the review's additional regression was added.
+  First browser gate passed 41/46. Its five failures were two nondeterministic initial-read fixtures, two outdated dialog-shell
+  overflow assertions and one keyboard Back admission race. The source-read fixture now controls provider availability
+  independently of startup reads. Existing identity tests assert the shell bounds/hidden overflow and inner scrolling body;
+  keyboard Back waits until enabled before focus/Enter. Exact draft, identity-read and therapeutic-write assertions remain.
+- A reviewed full-local run crossed the quota pause (28,716.58 seconds), produced worker timeouts and cascading failures
+  (480 passed, 15 failed, 5 skipped, one worker error; 48 files reached). Its log is preserved at
+  `.scratch/r05-reviewed-local.log`. The unchanged renewed run passed all 513 local tests and all 49 files.
+- Initial sandboxed Vitest execution hit Windows temporary-cache `EPERM` before running tests. Authorized escalated local
+  node execution resolved cache access. No dependencies were installed, real credentials copied or remote auth suites run.
+
+**Decisions and deviations:** Only public mounted/provider/controller seams were used. Controller owner/callback probes are
+limited to deterministic failure/stale-access scenarios. R03 recovery envelopes/navigation remain independently owned.
+Existing browser/unit selectors were migrated to contextual names while retaining their domain assertions.
+
+**Remaining verification:** Root integration and R06 convergence; deferred remote/network authentication and external-service
+integration; native screen-reader and physical keyboard/device QA. Existing practical-guide verified-copy/transcript and
+manual-QA exceptions remain unresolved. This local implementation does not certify remote integration or product readiness.
 

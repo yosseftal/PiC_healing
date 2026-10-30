@@ -12,17 +12,19 @@ export function createSummaryPriority(deps: {
   reorder(id: string, ids: readonly string[], revision: number): Promise<SymptomGroup>;
 }) {
   const initial = () => ({ group: null as SymptomGroup | null, busy: false, pending: null as PriorityIntent | null,
+    readStatus: "loading" as "loading" | "ready" | "unavailable",
     conflict: false, moved: null as number | null, focus: null as { id: string; offset: -1 | 1 } | null });
   let state = initial();
   const hidden = initial();
   let scopeMatches: (() => boolean) | null = null;
+  let readRequest = 0;
   const listeners = new Set<() => void>();
   function update(patch: Partial<typeof state>) {
     state = { ...state, ...patch };
     setInquiryDraft("summary-priority", state.pending !== null);
     for (const listener of listeners) listener();
   }
-  function reset() { scopeMatches = null; state = initial(); update({}); }
+  function reset() { readRequest += 1; scopeMatches = null; state = initial(); update({}); }
   inquiryGenerationStore.subscribe(reset);
   deps.subscribeToScope(() => { if (scopeMatches && !scopeMatches()) reset(); });
   return {
@@ -44,16 +46,24 @@ export function createSummaryPriority(deps: {
             return;
           }
           scopeMatches ??= deps.captureScope();
+          const request = ++readRequest;
+          const relevant = () => current() && request === readRequest;
+          if (!required) update({ group: null, readStatus: "loading" });
           try {
             const group = await deps.getGroup(id);
-            if (!current() || group === null || group.joint_treatment_muscle_test === null) {
-              if (required) throw new Error("The answered group could not be refreshed");
+            if (!relevant()) {
+              if (required) throw new Error("The required summary refresh was superseded");
               return;
             }
-            update({ group });
+            if (group === null || group.joint_treatment_muscle_test === null) {
+              if (required) throw new Error("The answered group could not be refreshed");
+              update({ readStatus: "unavailable" });
+              return;
+            }
+            update({ group, readStatus: "ready" });
           } catch (error) {
             if (required) throw error;
-            // Back remains available when an ordinary read cannot finish.
+            if (relevant()) update({ readStatus: "unavailable" });
           }
         },
         move(request: { id: string; offset: -1 | 1; orderedIds?: readonly string[] }, retry = false) {

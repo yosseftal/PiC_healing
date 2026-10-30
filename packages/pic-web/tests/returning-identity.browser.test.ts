@@ -58,7 +58,9 @@ for (const locale of ["he", "en"] as const) {
     const geometry = await dialog.evaluate((element) => ({ top: element.getBoundingClientRect().top,
       bottom: element.getBoundingClientRect().bottom, overflow: getComputedStyle(element).overflowY }));
     expect(geometry.top).toBeGreaterThanOrEqual(0); expect(geometry.bottom).toBeLessThanOrEqual(568);
-    expect(geometry.overflow).toBe("auto");
+    expect(geometry.overflow).toBe("hidden");
+    expect(await dialog.getByTestId("persistence-gate-body")
+      .evaluate((element) => getComputedStyle(element).overflowY)).toBe("auto");
     expect(identityReads).toBe(1);
     expect(therapeuticRequests).toBe(0);
   });

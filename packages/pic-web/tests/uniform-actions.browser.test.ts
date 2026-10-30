@@ -57,7 +57,7 @@ for (const locale of ["he", "en"] as const) {
       await page.getByTestId("finalize-anyway").click();
       await expect(page.getByTestId("confirm-group-summary")).toBeVisible();
       await matches(page, primary);
-      await page.getByRole("button", { name: he ? "דירוג הנושא מחדש" : "Rate this topic again" }).click();
+      await page.getByRole("button", { name: he ? /^דירוג הנושא מחדש:/ : /^Rate this topic again:/ }).click();
       await expect(page.getByTestId("rating-control")).toBeVisible();
       await matches(page, primary);
       await page.getByRole("button", { name: he ? "חזרה לסיכום" : "Return to summary" }).click();
@@ -68,7 +68,8 @@ for (const locale of ["he", "en"] as const) {
       await page.getByRole("button", { name: he ? "פתיחת הכלים" : "Open utilities" }).click();
       await page.getByRole("button", { name: he ? "סגירת הכלים" : "Close utilities" }).click();
       await expect(page.getByRole("button", { name: he ? "פתיחת הכלים" : "Open utilities" })).toBeFocused();
-      expect(await page.evaluate(() => [scrollX, scrollY, document.documentElement.scrollWidth])).toEqual([0, 0, viewport.width]);
+      expect(await page.evaluate(() => [scrollX, scrollY, document.documentElement.scrollWidth]))
+        .toEqual([0, 0, viewport.width]);
       await page.screenshot({ path: info.outputPath(`${locale}-${viewport.width}-picker.png`) });
     });
   }

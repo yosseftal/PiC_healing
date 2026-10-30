@@ -135,7 +135,7 @@ it("retains a failed summary priority intent across screen remounts", async () =
   fireEvent.click(await screen.findByTestId("muscle-test-yes"));
   await screen.findByTestId("confirm-group-summary");
   vi.spyOn(compositionRoot.repositoryPort.getProvider(), "reorderSymptoms").mockRejectedValueOnce(new Error("Offline"));
-  fireEvent.click(screen.getAllByRole("button", { name: "Move topic up" })[1]!);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Move topic up:/ })[1]!);
   await screen.findByRole("button", { name: "Try this priority change again" });
   view.unmount(); await mount();
   await screen.findByRole("button", { name: "Try this priority change again" });

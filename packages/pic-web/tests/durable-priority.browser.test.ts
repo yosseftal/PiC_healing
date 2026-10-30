@@ -29,8 +29,8 @@ for (const locale of ["he", "en"] as const) {
       Object.values(JSON.parse(localStorage.getItem("pic:guest-repository:v1")!).groups)[0]) as SymptomGroup;
     const last = before.symptoms[2]!;
     const moved = page.getByTestId(`summary-symptom-${last.id}`);
-    const up = he ? "העלאת הנושא בסדר העדיפות" : "Move topic up";
-    const down = he ? "הורדת הנושא בסדר העדיפות" : "Move topic down";
+    const up = he ? /^העלאת הנושא בסדר העדיפות:/ : /^Move topic up:/;
+    const down = he ? /^הורדת הנושא בסדר העדיפות:/ : /^Move topic down:/;
     await moved.getByRole("button", { name: up, exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("priority-announcement"))

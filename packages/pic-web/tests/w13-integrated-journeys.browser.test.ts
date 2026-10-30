@@ -163,7 +163,7 @@ for (const locale of ["he", "en"] as const) {
       await expect(second.getByRole("group", { name: text.negativeIntensity, exact: true })).toHaveCount(0);
       await second.getByLabel(text.name, { exact: true }).fill(names[0]!);
       await reviewPriorities(page);
-      const move = second.getByRole("button", { name: text.up, exact: true });
+      const move = second.getByRole("button", { name: new RegExp(`^${text.up}:`) });
       await move.focus();
       await page.keyboard.press("Enter");
       expect(await rowIds(page)).toEqual([secondDraftId, firstDraftId]);
@@ -244,7 +244,7 @@ for (const locale of ["he", "en"] as const) {
       await expect(positive.getByTestId(`summary-symptom-${secondId}`)).toContainText(`${text.priority} 1`);
       await expect(negative.getByTestId(`summary-symptom-${firstId}`)).toContainText(`${text.priority} 2`);
       await expect(negative.getByTestId(`summary-symptom-${thirdId}`)).toContainText(`${text.priority} 3`);
-      await expect(page.getByRole("button", { name: text.up, exact: true })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: new RegExp(`^${text.up}:`) })).toHaveCount(0);
       expect(await rawGuest(page)).toBe(beforeView);
       await page.getByRole("button", { name: text.open, exact: true }).click();
       await view.selectOption("manual");
@@ -253,7 +253,7 @@ for (const locale of ["he", "en"] as const) {
       expect(await rawGuest(page)).toBe(beforeView);
 
       const rerate = page.getByTestId(`summary-symptom-${secondId}`)
-        .getByRole("button", { name: text.rerate, exact: true });
+        .getByRole("button", { name: new RegExp(`^${text.rerate}:`) });
       await rerate.click();
       const rating = page.getByTestId("rating-control");
       const currentIntensity = rating.getByLabel(text.intensity, { exact: true });

@@ -22,6 +22,7 @@ for (const locale of ["he", "en"] as const) for (const reduced of [false, true])
       await back.click();
       await expect(active.getByTestId("symptom-add-step")).toHaveAttribute("data-phase", "listing");
       await active.getByLabel(name).focus();
+      await expect(back).toBeEnabled();
       await back.focus(); await page.keyboard.press("Enter");
       await expect(active.getByTestId("questionnaire-preparation")).toBeVisible();
       await active.getByRole("button", { name: he ? "חזרה לשאלון" : "Return to questionnaire" }).focus();

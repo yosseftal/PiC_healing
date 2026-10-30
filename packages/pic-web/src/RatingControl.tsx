@@ -2,7 +2,7 @@
  * Blind-by-default rating widget (Ticket 08-05, DEC-011). Renders polarity + intensity inputs and a Reveal
  * affordance when `hasPriorRating` resolves true — never pre-fills prior values into the inputs.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { Intensity, Polarity } from "pic-engine";
 import { useGroupEngineActions } from "./group-engine-context";
 import { CONTROL_FOCUS, INPUT_CONTROL, UTILITY_CONTROL } from "./control-affordance";
@@ -30,6 +30,7 @@ export function RatingControl({
   onIntensityChange,
 }: RatingControlProps): ReactNode {
   const { message, locale } = useLocale();
+  const endpointId = useId();
   const { hasPriorRating, revealPriorRating } = useGroupEngineActions();
   const [showRevealAffordance, setShowRevealAffordance] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<{
@@ -96,6 +97,7 @@ export function RatingControl({
       <label className="grid min-w-0 gap-2">
         <LocalizedMessage message={message("rating.intensity")} />
         {explicitIntensity ? <select className={INPUT_CONTROL} aria-label={message("rating.intensity").text}
+          aria-describedby={endpointId}
           data-navigation-focus={`${symptomId}:rating-intensity`}
           value={intensity ?? ""} onChange={(event) => onIntensityChange(Number(event.target.value) as Intensity)}>
           <option value="" disabled>{summaryMessage(locale, "choose").text}</option>
@@ -105,6 +107,7 @@ export function RatingControl({
         </select> : <><input
           className={`min-h-11 min-w-11 accent-pic-sage-700 ${CONTROL_FOCUS}`}
           aria-label={message("rating.intensity").text}
+          aria-describedby={endpointId}
           data-navigation-focus={`${symptomId}:rating-intensity`}
           type="range"
           min={0}
@@ -115,6 +118,7 @@ export function RatingControl({
         />
         <span data-testid="rating-intensity-value">{new Intl.NumberFormat(locale).format(intensity ?? 0)}</span></>}
       </label>
+      <p id={endpointId} className="sr-only"><LocalizedMessage message={summaryMessage(locale, "range")} /></p>
 
       {showRevealAffordance !== null && showRevealAffordance === symptomId ? (
         <button className={UTILITY_CONTROL} type="button" data-testid="reveal-prior-rating" onClick={revealPrior}>

@@ -11,9 +11,10 @@ import { TherapeuticContentCard } from "./therapeutic-frame/TherapeuticFrame";
 import { TherapeuticScreenFrame } from "./therapeutic-frame/TherapeuticScreenFrame";
 import "./symptom-creation.css";
 import { useQuestionnaireNavigation } from "./questionnaire-navigation-context";
+import { topicActionName } from "./summary-messages";
 
 export function SymptomAddStep(): ReactNode {
-  const { message } = useLocale();
+  const { message, locale } = useLocale();
   const { activeGroupId } = useGroupEngineState();
   const { state, actions } = useQuestionnaire();
   const navigation = useQuestionnaireNavigation();
@@ -149,13 +150,15 @@ export function SymptomAddStep(): ReactNode {
                   </p>
                   </> : null}
                   {state.phase === "listing" && !existing ? <button className={UTILITY_CONTROL} type="button"
+                    aria-label={topicActionName(locale, message("questionnaire.remove").text, row.name, index + 1)}
                     onClick={() => {
                       const adjacent = actions.remove(row.id);
                       if (adjacent) setFocusId(adjacent); else addButton.current?.focus();
                     }}>{message("questionnaire.remove").text}</button> : null}
                   {state.phase !== "listing" ? <div className="pic-questionnaire-row__moves">
                     {([-1, 1] as const).map((offset) => <button className={UTILITY_CONTROL} type="button" key={offset}
-                      aria-label={message(offset === -1 ? "questionnaire.moveUp" : "questionnaire.moveDown").text}
+                      aria-label={topicActionName(locale,
+                        message(offset === -1 ? "questionnaire.moveUp" : "questionnaire.moveDown").text, row.name, index + 1)}
                       data-move={offset}
                       disabled={locked || (offset === -1 ? index === 0 : index === state.rows.length - 1)}
                       onClick={() => { actions.move(row.id, offset); setMoveFocus({ id: row.id, offset }); }}>
@@ -169,11 +172,14 @@ export function SymptomAddStep(): ReactNode {
           <span className="sr-only" role="status">{state.moved === null ? "" :
             <LocalizedMessage message={message("questionnaire.moved", { position: state.moved.position })} />}</span>
           {state.removed !== null && state.phase === "listing" ? <button className={UTILITY_CONTROL} type="button"
+            aria-label={topicActionName(locale, message("questionnaire.undo").text,
+              state.removed.row.name, state.removed.index + 1)}
             onClick={() => { setFocusId(actions.undo()); }}>
             {message("questionnaire.undo").text}
           </button> : null}
           {state.invalid && (state.existing === null || state.revising) ? <p role="status" id="questionnaire-validation">
-            <LocalizedMessage message={message(state.rows.length === 0 ? "questionnaire.minimumList" : state.phase === "listing" ?
+            <LocalizedMessage message={message(state.rows.length === 0 ?
+              "questionnaire.minimumList" : state.phase === "listing" ?
               "questionnaire.completeNames" : "questionnaire.completeRows")} /></p> : null}
           {state.recovery ? <p role="status"><LocalizedMessage message={message("symptom.recovery")} />{" "}
             <LocalizedMessage message={message("symptom.recoveryHint")} /></p> : null}

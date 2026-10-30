@@ -200,7 +200,7 @@ it("reuses a restored identity at its real Gate and keeps authenticated new grou
   fireEvent.click(first.getByRole("button", { name: "7" }));
   const second = within(screen.getAllByTestId("questionnaire-row")[1]!);
   fireEvent.click(second.getByRole("button", { name: "2" }));
-  fireEvent.click(second.getByRole("button", { name: "Move topic up" }));
+  fireEvent.click(second.getByRole("button", { name: /^Move topic up:/ }));
   expect(saved.saveGroup).not.toHaveBeenCalled();
   expect(f.root.authenticatedDraft.store.getSnapshot()).toBeNull();
   expect(f.root.groupEngineStore.getSnapshot().activeGroupId).toBeNull();

@@ -20,14 +20,14 @@ for (const locale of ["he", "en"] as const) {
     await page.getByTestId("add-symptom-action").click();
     const id = await rows.nth(1).getAttribute("data-topic-id");
     await expect(rows.nth(1).getByLabel(name)).toBeFocused();
-    await rows.nth(1).getByRole("button", { name: remove }).focus();
+    await rows.nth(1).getByRole("button", { name: new RegExp("^" + remove) }).focus();
     await page.keyboard.press("Enter");
     await expect(rows.first().getByLabel(name)).toBeFocused();
-    await page.getByRole("button", { name: undo }).focus();
+    await page.getByRole("button", { name: new RegExp("^" + undo) }).focus();
     await page.keyboard.press("Enter");
     await expect(rows.nth(1)).toHaveAttribute("data-topic-id", id!);
     await expect(rows.nth(1).getByLabel(name)).toBeFocused();
-    await rows.nth(1).getByRole("button", { name: remove }).click();
+    await rows.nth(1).getByRole("button", { name: new RegExp("^" + remove) }).click();
     await reviewPriorities(page);
     await confirmOrder(page);
     await expect(rows.first().getByRole("button", { name: "8", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -56,7 +56,7 @@ for (const locale of ["he", "en"] as const) {
       await expect(rows).toHaveCount(1);
       await expect(page.getByRole("group", { name: negative, exact: true })).toHaveCount(0);
       await expect(page.getByLabel(polarity)).toHaveCount(0);
-      await expect(page.getByRole("button", { name: up, exact: true })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: new RegExp("^" + up) })).toHaveCount(0);
       await expect(page.locator("#root")).toHaveAttribute("data-action-calls", "0");
       await finish.click();
       await expect(rows.first().getByLabel(name)).toBeFocused();
@@ -92,13 +92,13 @@ for (const locale of ["he", "en"] as const) {
       const id = await rows.nth(2).getAttribute("data-topic-id");
       const moved = page.locator(`[data-topic-id="${id}"]`);
       for (let index = 0; index < 2; index += 1) {
-        await moved.getByRole("button", { name: up, exact: true }).focus();
+        await moved.getByRole("button", { name: new RegExp("^" + up) }).focus();
         await page.keyboard.press("Enter");
-        await expect(moved.getByRole("button", { name: index === 0 ? up :
-          he ? "הורדת הנושא בסדר העדיפות" : "Move topic down", exact: true })).toBeFocused();
+        await expect(moved.getByRole("button", { name: new RegExp("^" + (index === 0 ? up :
+          he ? "הורדת הנושא בסדר העדיפות" : "Move topic down")) })).toBeFocused();
       }
       await expect(rows.first()).toHaveAttribute("data-topic-id", id!);
-      await expect(moved.getByRole("button", { name: up, exact: true })).toBeDisabled();
+      await expect(moved.getByRole("button", { name: new RegExp("^" + up) })).toBeDisabled();
       await expect(moved.getByRole("group", { name: positive, exact: true })
         .getByRole("button", { name: "8", exact: true }))
         .toHaveAttribute("aria-pressed", "true");
@@ -149,4 +149,52 @@ for (const locale of ["he", "en"] as const) {
       expect(documentSize).toEqual({ ...viewport, x: 0, y: 0 });
     });
   }
+}
+
+for (const locale of ["he", "en"] as const) for (const reduced of [false, true]) {
+  test(`${locale} ${reduced ? "reduced narrow" : "ordinary wide"} keyboard phases, help, removal and priority`,
+    async ({ page }) => {
+    const he = locale === "he";
+    await page.setViewportSize(reduced ? { width: 320, height: 568 } : { width: 1280, height: 720 });
+    await page.emulateMedia({ reducedMotion: reduced ? "reduce" : "no-preference" });
+    await page.goto(`/tests/symptom-creation.fixture.html?locale=${locale}`);
+    const press = async (target: import("@playwright/test").Locator) => {
+      await target.focus(); await page.keyboard.press("Enter");
+    };
+    await press(page.getByTestId("welcome-start"));
+    const active = page.locator(".pic-horizontal-slide-panel:not([inert])");
+    const name = he ? "שם הסימפטום" : "Symptom name";
+    const rows = active.getByTestId("questionnaire-row");
+    await rows.first().getByLabel(name).focus();
+    await page.keyboard.insertText("Neck צוואר");
+    await press(active.getByTestId("add-symptom-action"));
+    const removedId = await rows.nth(1).getAttribute("data-topic-id");
+    await press(rows.nth(1).getByRole("button", { name: he ? /^הסרת נושא:/ : /^Remove topic:/ }));
+    await expect(rows.first().getByLabel(name)).toBeFocused();
+    await press(active.getByRole("button", { name: he ? /^ביטול ההסרה:/ : /^Undo removal:/ }));
+    await expect(rows.nth(1).getByLabel(name)).toBeFocused();
+    await expect(rows.nth(1)).toHaveAttribute("data-topic-id", removedId!);
+    await page.keyboard.insertText("Neck צוואר");
+    await press(active.getByTestId("finish-symptom-addition"));
+    await expect(active.getByTestId("symptom-add-step")).toHaveAttribute("data-phase", "priority");
+    const moved = active.locator(`[data-topic-id="${removedId}"]`);
+    await press(moved.getByRole("button", { name: he ? /^העלאת הנושא בסדר העדיפות:/ : /^Move topic up:/ }));
+    await expect(moved.getByRole("button", { name: he ? /^הורדת הנושא בסדר העדיפות:/ : /^Move topic down:/ }))
+      .toBeFocused();
+    await expect(rows.first()).toHaveAttribute("data-topic-id", removedId!);
+    await press(active.getByTestId("finish-symptom-addition"));
+    await expect(active.getByTestId("symptom-add-step")).toHaveAttribute("data-phase", "rating");
+    for (const row of await rows.all()) await press(row.getByRole("button", { name: "8", exact: true }));
+    await press(active.getByRole("button", { name: he ? "פתיחת הכלים" : "Open utilities", exact: true }));
+    await press(page.getByRole("button", { name: he ? "הכנה לשאלון" : "Questionnaire preparation", exact: true }));
+    await expect(active.getByTestId("questionnaire-preparation")).toBeVisible();
+    await press(active.getByRole("button", { name: he ? "חזרה לשאלון" : "Return to questionnaire", exact: true }));
+    await expect(active.getByTestId("symptom-add-step")).toHaveAttribute("data-phase", "rating");
+    await expect(rows.nth(1).getByRole("button", { name: "8", exact: true })).toBeFocused();
+    await press(active.getByTestId("questionnaire-back"));
+    await press(active.getByTestId("questionnaire-back"));
+    await expect(active.getByTestId("symptom-add-step")).toHaveAttribute("data-phase", "listing");
+    await expect(rows.first()).toHaveAttribute("data-topic-id", removedId!);
+    await expect(page.locator("#root")).toHaveAttribute("data-action-calls", "0");
+  });
 }
