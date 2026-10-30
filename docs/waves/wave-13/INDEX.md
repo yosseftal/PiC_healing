@@ -147,3 +147,14 @@ Root stopped at this clean frontier under the requested context-safety protocol;
 
 - [R02/R04 verification and review](audits/w13-r02-r04-verification-and-review.md)
 - [R02/R04 parallel checkpoint and next entry](handoffs/w13-r02-r04-parallel-checkpoint.md)
+
+## R03/R05 execution frontier (2026-10-30)
+
+The current user authorizes R03 and R05 in parallel from verified main checkpoint 7a653ec.
+R01/R02/R04 are closed for local scope. After both new tickets pass review and integration, proceed directly to R06.
+The earlier local-only verification restriction persists; full-root remote/network authentication remains deferred.
+Use exact filename and embedded-describe exclusions; do not copy real .env files into worktrees.
+Each branch owns an isolated checkout. R03 owns recovery/phase persistence; R05 owns accessibility/summary recovery.
+Preserve stable data-navigation-focus tokens when changing accessible names; coordinate shared caller/composition edits.
+The orchestrator resolves shared files at convergence, owns main/indexes and serializes browser ports 4173/4174.
+All source must be frozen during final gates; save logs in the checkout's ignored .scratch directory.
