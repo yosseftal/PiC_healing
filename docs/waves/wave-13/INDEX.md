@@ -14,7 +14,7 @@ The dependent W13-09 AC-01 also remains unchecked as an accepted scope exception
 ## W13-R refinement suite
 
 Published 2026-10-29 against audited baseline `6152e16`.
-Status: **W13-R01/R02/R04 closed for local scope; W13-R03 and W13-R05 active in parallel**.
+Status: **W13-R01 through R05 closed for local scope; R06 convergence active**.
 The approved audit is the preceding conversation report (`wave-13-audit`); it is not a separate repository artifact.
 The refinement replaces the combined entry/rating flow with Listing → Priority → Rating and preserves engine contracts.
 Original ticket closures and evidence above remain historical; they do not certify this refinement.

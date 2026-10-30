@@ -11,7 +11,7 @@ migrate safely and uncertain/account work retains truthful recovery restrictions
 
 - [W13-R06](w13-r06-integrated-regression-and-readiness.md)
 
-**Status:** ready-for-agent
+**Status:** done — closed for authorized local implementation scope
 **Specification:** [W13-R refinement specification](../specs/w13-refinement-spec.md).
 **Contract:** D1, D5, D6. **Audit coverage:** A4.
 **Execution gate:** Implementation is authorized by the current user parallel charter.
@@ -51,26 +51,26 @@ repeated mutation.
 
 ## Acceptance criteria
 
-- [ ] **AC-01:** The new envelope explicitly distinguishes supported version 2 phase state and continues accepting the previous
+- [x] **AC-01:** The new envelope explicitly distinguishes supported version 2 phase state and continues accepting the previous
   supported version.
-- [ ] **AC-02:** Version 1 unsubmitted Guest drafts migrate to Listing with exact IDs/title/names/order/polarity/intensity
+- [x] **AC-02:** Version 1 unsubmitted Guest drafts migrate to Listing with exact IDs/title/names/order/polarity/intensity
   retained; Priority is unconfirmed.
-- [ ] **AC-03:** Valid unsubmitted Guest drafts reload correctly from Listing, Priority and Rating, including help/preparation
+- [x] **AC-03:** Valid unsubmitted Guest drafts reload correctly from Listing, Priority and Rating, including help/preparation
   return and logical focus.
-- [ ] **AC-04:** Impossible phase/confirmation combinations fall back to an appropriate earlier phase without data loss,
+- [x] **AC-04:** Impossible phase/confirmation combinations fall back to an appropriate earlier phase without data loss,
   fabricated input or therapeutic writes.
-- [ ] **AC-05:** Unknown/malformed envelopes follow the existing safe recovery policy; unrelated storage is never cleared.
-- [ ] **AC-06:** Attempted/uncertain writes, account drafts and membership revisions preserve their existing read-only
+- [x] **AC-05:** Unknown/malformed envelopes follow the existing safe recovery policy; unrelated storage is never cleared.
+- [x] **AC-06:** Attempted/uncertain writes, account drafts and membership revisions preserve their existing read-only
   restrictions after reload.
-- [ ] **AC-07:** Serialized state cannot grant write authority, reconstruct a frozen mutation, or revive a stale owner/generation
+- [x] **AC-07:** Serialized state cannot grant write authority, reconstruct a frozen mutation, or revive a stale owner/generation
   callback.
-- [ ] **AC-08:** Storage unavailable, oversized data and malformed values produce truthful behavior; in-memory work remains usable
+- [x] **AC-08:** Storage unavailable, oversized data and malformed values produce truthful behavior; in-memory work remains usable
   where safe.
-- [ ] **AC-09:** Historical zero remains unchanged; initial new-topic validation still requires 1–10 and never silently coerces
+- [x] **AC-09:** Historical zero remains unchanged; initial new-topic validation still requires 1–10 and never silently coerces
   stored values.
-- [ ] **AC-10:** Reset, account/provider changes and promotion recovery cannot restore another inquiry's editable draft or expose
+- [x] **AC-10:** Reset, account/provider changes and promotion recovery cannot restore another inquiry's editable draft or expose
   another owner's data.
-- [ ] **AC-11:** Existing exact retries, revision conflicts, joint-answer membership validity and promotion/Finish idempotency
+- [x] **AC-11:** Existing exact retries, revision conflicts, joint-answer membership validity and promotion/Finish idempotency
   remain unchanged.
 
 ## Test evidence criteria
@@ -90,17 +90,17 @@ through the main application seam. A passing snapshot alone does not prove keybo
 
 ## Definition of Done
 
-- [ ] The demonstration works and every AC above has concrete evidence in Resolution.
-- [ ] Targeted unit/integration and browser tests pass on the final diff, alongside typecheck, lint and dependency checks.
-- [ ] Changed behavior is tested within this slice; essential test migration is not deferred to R06.
-- [ ] Existing public contracts and safety assertions remain intact; no unsupported cross-package edits are present.
-- [ ] Shared composition, navigation, frame and message modules have coordinated ownership; prerequisite changes are integrated.
-- [ ] Commands, revision, environment, failures, reruns, skips and manual/remote limits are recorded accurately.
-- [ ] The ticket and indexes reflect actual completion; unresolved required checks prevent a false closed status.
+- [x] The demonstration works and every AC above has concrete evidence in Resolution.
+- [x] Targeted unit/integration and browser tests pass on the final diff, alongside typecheck, lint and dependency checks.
+- [x] Changed behavior is tested within this slice; essential test migration is not deferred to R06.
+- [x] Existing public contracts and safety assertions remain intact; no unsupported cross-package edits are present.
+- [x] Shared composition, navigation, frame and message modules have coordinated ownership; prerequisite changes are integrated.
+- [x] Commands, revision, environment, failures, reruns, skips and manual/remote limits are recorded accurately.
+- [x] The ticket and indexes reflect actual completion; unresolved required checks prevent a false closed status.
 
 ## Resolution
 
-**Implementation (draft for orchestrator review):** Version 2 retains the presentation phase, confirmed membership IDs,
+**Implementation (reviewed and integrated):** Version 2 retains the presentation phase, confirmed membership IDs,
 logical focus and Guide return target in the existing tab storage key. Version 1 migrates to unconfirmed Listing.
 Only an unsubmitted Guest draft can regain editable phase/Guide state; account, attempted and revision drafts remain read-only.
 Named-row and membership prerequisites downgrade incompatible phases without changing rows. Retry closures remain in memory only.
@@ -140,3 +140,6 @@ pending. Typecheck, lint and dependency cruise passed on the current source; web
 and 1,919 dependencies. No real remote authentication was run.
 Native accessibility, physical-device/manual QA and the existing practical-copy exception remain unresolved.
 
+
+**Root integration:** Reviewed and integrated on main at e8bc5b6 (R03) and e0c22fb (R05).
+R06 now owns assembled verification; deferred remote/manual requirements remain open as stated above.

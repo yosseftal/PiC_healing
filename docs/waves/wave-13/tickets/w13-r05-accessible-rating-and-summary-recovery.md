@@ -12,7 +12,7 @@ assistive technology, and explicitly retry an unavailable summary.
 
 - [W13-R06](w13-r06-integrated-regression-and-readiness.md)
 
-**Status:** ready-for-agent
+**Status:** done — closed for authorized local implementation scope
 **Specification:** [W13-R refinement specification](../specs/w13-refinement-spec.md).
 **Contract:** D3, D8, D9. **Audit coverage:** A7, A8, A9.
 **Execution gate:** Implementation is authorized by the current user parallel charter.
@@ -52,26 +52,26 @@ therapeutic mutation.
 
 ## Acceptance criteria
 
-- [ ] **AC-01:** Entering re-rating focuses the topic heading or first enabled rating input once ready, rather than leaving focus
+- [x] **AC-01:** Entering re-rating focuses the topic heading or first enabled rating input once ready, rather than leaving focus
   on BODY.
-- [ ] **AC-02:** Cancel and successful save restore focus to the invoking topic's re-rating action; a missing target falls back to
+- [x] **AC-02:** Cancel and successful save restore focus to the invoking topic's re-rating action; a missing target falls back to
   the summary heading.
-- [ ] **AC-03:** Focus restoration respects async loading, owner/generation replacement, active dialogs and inactive panels.
-- [ ] **AC-04:** Move, remove, Undo and re-rate controls have localized topic/position context, including duplicate-name and
+- [x] **AC-03:** Focus restoration respects async loading, owner/generation replacement, active dialogs and inactive panels.
+- [x] **AC-04:** Move, remove, Undo and re-rate controls have localized topic/position context, including duplicate-name and
   blank-name fallback.
-- [ ] **AC-05:** Validation and endpoint text are programmatically associated with their inputs; reorder and recovery
+- [x] **AC-05:** Validation and endpoint text are programmatically associated with their inputs; reorder and recovery
   announcements disclose no hidden historical rating.
-- [ ] **AC-06:** Disabled status is localized in Hebrew and English; no hardcoded English Unavailable suffix remains and action
+- [x] **AC-06:** Disabled status is localized in Hebrew and English; no hardcoded English Unavailable suffix remains and action
   bounds remain stable.
-- [ ] **AC-07:** Initial summary loading, ready and unavailable states are distinct. Unavailable shows a localized explanation,
+- [x] **AC-07:** Initial summary loading, ready and unavailable states are distinct. Unavailable shows a localized explanation,
   explicit Retry and available Back.
-- [ ] **AC-08:** Summary Retry is read-only, succeeds when the source recovers, and never replays rate, membership, finalize or
+- [x] **AC-08:** Summary Retry is read-only, succeeds when the source recovers, and never replays rate, membership, finalize or
   Finish operations.
-- [ ] **AC-09:** Late reads and retry callbacks from a replaced owner/inquiry cannot display or mutate stale data.
-- [ ] **AC-10:** Post-save summary refresh recovery retains a confirmed rating and retries refresh without rating a second time.
-- [ ] **AC-11:** Blind input has no automatic historical polarity/intensity disclosure; genuine prior zero is available only after
+- [x] **AC-09:** Late reads and retry callbacks from a replaced owner/inquiry cannot display or mutate stale data.
+- [x] **AC-10:** Post-save summary refresh recovery retains a confirmed rating and retries refresh without rating a second time.
+- [x] **AC-11:** Blind input has no automatic historical polarity/intensity disclosure; genuine prior zero is available only after
   explicit Reveal.
-- [ ] **AC-12:** Keyboard-only journeys through phases, help, removal/Undo, reordering and re-rating work in both directions and
+- [x] **AC-12:** Keyboard-only journeys through phases, help, removal/Undo, reordering and re-rating work in both directions and
   motion preferences.
 
 ## Test evidence criteria
@@ -92,18 +92,18 @@ through the main application seam. A passing snapshot alone does not prove keybo
 
 ## Definition of Done
 
-- [ ] The demonstration works and every AC above has concrete evidence in Resolution.
-- [ ] Targeted unit/integration and browser tests pass on the final diff, alongside typecheck, lint and dependency checks.
-- [ ] Changed behavior is tested within this slice; essential test migration is not deferred to R06.
-- [ ] Existing public contracts and safety assertions remain intact; no unsupported cross-package edits are present.
-- [ ] Shared composition, navigation, frame and message modules have coordinated ownership; prerequisite changes are integrated.
-- [ ] Commands, revision, environment, failures, reruns, skips and manual/remote limits are recorded accurately.
-- [ ] The ticket and indexes reflect actual completion; unresolved required checks prevent a false closed status.
+- [x] The demonstration works and every AC above has concrete evidence in Resolution.
+- [x] Targeted unit/integration and browser tests pass on the final diff, alongside typecheck, lint and dependency checks.
+- [x] Changed behavior is tested within this slice; essential test migration is not deferred to R06.
+- [x] Existing public contracts and safety assertions remain intact; no unsupported cross-package edits are present.
+- [x] Shared composition, navigation, frame and message modules have coordinated ownership; prerequisite changes are integrated.
+- [x] Commands, revision, environment, failures, reruns, skips and manual/remote limits are recorded accurately.
+- [x] The ticket and indexes reflect actual completion; unresolved required checks prevent a false closed status.
 
 ## Resolution
 
 **Implementation:** Completed in the isolated R05 checkout, based on `e1df4b8`, 2026-10-30.
-This Resolution is the branch handoff draft; the orchestrator owns integration, index updates and ticket closure.
+The orchestrator reviewed the branch handoff, integrated it and closed the authorized local implementation scope.
 The atomic implementation commit uses the subject `[W13-R05] Preserve rating focus and recover summary reads`.
 
 Re-rating focuses the loaded topic heading and returns to that topic's action after cancellation or successful save.
@@ -196,7 +196,10 @@ Logs: `.scratch/r05-reviewed-{typecheck,lint,depcruise}.log`.
 limited to deterministic failure/stale-access scenarios. R03 recovery envelopes/navigation remain independently owned.
 Existing browser/unit selectors were migrated to contextual names while retaining their domain assertions.
 
-**Remaining verification:** Root integration and R06 convergence; deferred remote/network authentication and external-service
+**Remaining verification:** R06 convergence; deferred remote/network authentication and external-service
 integration; native screen-reader and physical keyboard/device QA. Existing practical-guide verified-copy/transcript and
 manual-QA exceptions remain unresolved. This local implementation does not certify remote integration or product readiness.
 
+
+**Root integration:** Reviewed and integrated on main at e8bc5b6 (R03) and e0c22fb (R05).
+R06 now owns assembled verification; deferred remote/manual requirements remain open as stated above.
