@@ -172,6 +172,27 @@ for (const locale of ["he", "en"] as const) {
       await expect(page.getByTestId("questionnaire-row").first().getByRole("button", { name: "0", exact: true })).toHaveCount(0);
       await rateTopic(page.getByTestId("questionnaire-row").first(), locale, "positive", "10");
       await rateTopic(page.getByTestId("questionnaire-row").nth(1), locale, "negative", "1");
+      // Exercise reversible editing before recovery, then carry that same draft into the complete journey.
+      await page.getByTestId("questionnaire-back").click();
+      await page.getByTestId("questionnaire-back").click();
+      const restoredTopic = page.locator(`[data-topic-id="${secondDraftId}"]`);
+      await restoredTopic.getByRole("button", { name: locale === "he" ? /^הסרת נושא:/ : /^Remove topic:/ }).click();
+      expect(await rowIds(page)).toEqual([firstDraftId]);
+      await page.getByRole("button", { name: locale === "he" ? /^ביטול ההסרה:/ : /^Undo removal:/ }).click();
+      expect(await rowIds(page)).toEqual([secondDraftId, firstDraftId]);
+      await expect(restoredTopic.getByLabel(text.name, { exact: true })).toBeFocused();
+      await enterRating(page);
+      const retainedScore = restoredTopic.getByRole("button", { name: "10", exact: true });
+      await retainedScore.focus();
+      await page.reload();
+      await expect(page.getByTestId("symptom-add-step")).toHaveAttribute("data-phase", "rating");
+      await expect(retainedScore).toBeFocused();
+      expect(await rowIds(page)).toEqual([secondDraftId, firstDraftId]);
+      await expect(retainedScore).toHaveAttribute("aria-pressed", "true");
+      await expect(restoredTopic.getByLabel(text.polarity, { exact: true })).toHaveValue("positive");
+      await expect(page.locator(`[data-topic-id="${firstDraftId}"]`).getByRole("button", { name: "1", exact: true }))
+        .toHaveAttribute("aria-pressed", "true");
+      expect(await rawGuest(page)).toBe(beforeGuide);
       await page.getByTestId("finish-symptom-addition").click();
       await expect(page.getByTestId("muscle-test-yes")).toBeVisible();
       const initialGroup = await group(page);
@@ -254,7 +275,9 @@ for (const locale of ["he", "en"] as const) {
 
       const rerate = page.getByTestId(`summary-symptom-${secondId}`)
         .getByRole("button", { name: new RegExp(`^${text.rerate}:`) });
+      await expect(rerate).toHaveAccessibleName(new RegExp(names[0]!));
       await rerate.click();
+      await expect(page.getByRole("heading", { name: names[0], exact: true })).toBeFocused();
       const rating = page.getByTestId("rating-control");
       const currentIntensity = rating.getByLabel(text.intensity, { exact: true });
       await expect(currentIntensity).toHaveValue("");
@@ -265,6 +288,7 @@ for (const locale of ["he", "en"] as const) {
       await currentIntensity.selectOption("0");
       await page.getByRole("button", { name: text.saveRating, exact: true }).click();
       await assertSummary(page, locale, ids, names, [0, 1, 4]);
+      await expect(rerate).toBeFocused();
       const zeroGroup = await group(page);
       expect(zeroGroup.symptoms[0]).toMatchObject({ id: secondId, polarity: "positive", intensity: 0,
         rated_at: expect.any(String) });
@@ -278,6 +302,7 @@ for (const locale of ["he", "en"] as const) {
       await expect(page.getByTestId("revealed-prior-rating")).toContainText(text.positive);
       await expect(currentIntensity).toHaveValue("");
       await page.getByRole("button", { name: text.cancelRating, exact: true }).click();
+      await expect(rerate).toBeFocused();
       expect(await group(page)).toEqual(zeroGroup);
       await page.getByTestId("confirm-group-summary").click();
       await expect(page.getByTestId("guest-flow-pick-treatment")).toBeVisible();

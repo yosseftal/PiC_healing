@@ -237,7 +237,7 @@ for (const viewport of [
           box: element.getBoundingClientRect().toJSON(),
           start: parseFloat(style.paddingInlineStart), end: parseFloat(style.paddingInlineEnd),
           heading: header.querySelector("h1")!.getBoundingClientRect().toJSON(),
-          utility: header.querySelector("button")!.getBoundingClientRect().toJSON(),
+          utility: header.querySelector(".pic-therapeutic-frame__utility button")!.getBoundingClientRect().toJSON(),
           docWidth: document.documentElement.scrollWidth, docHeight: document.documentElement.scrollHeight,
           locked: [document.documentElement, document.body, document.getElementById("root")!]
             .every((node) => getComputedStyle(node).overflow === "hidden"),
@@ -251,9 +251,11 @@ for (const viewport of [
       expect(geometry.docWidth).toBeLessThanOrEqual(viewport.width + 1);
       expect(geometry.docHeight).toBeLessThanOrEqual(viewport.height + 1);
       expect(geometry.locked).toBe(true);
-      expect(geometry.utility.width).toBeGreaterThanOrEqual(44);
-      expect(geometry.utility.height).toBeGreaterThanOrEqual(44);
-      expect(locale === "he" ? geometry.utility.x < geometry.heading.x : geometry.utility.x > geometry.heading.x).toBe(true);
+      expect(geometry.utility.width).toBeGreaterThanOrEqual(48);
+      expect(geometry.utility.height).toBeGreaterThanOrEqual(48);
+      const utilityCenter = geometry.utility.x + geometry.utility.width / 2;
+      const headingCenter = geometry.heading.x + geometry.heading.width / 2;
+      expect(locale === "he" ? utilityCenter < headingCenter : utilityCenter > headingCenter).toBe(true);
       const header = await page.locator(".pic-therapeutic-frame__header").boundingBox();
       const card = page.locator(".pic-therapeutic-content-card");
       await page.keyboard.press("Tab");
@@ -300,19 +302,29 @@ for (const viewport of [
           const a = luminance(first), b = luminance(second);
           return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
         }
+        function transparent(color: string) {
+          return color === "transparent" || color === "rgba(0, 0, 0, 0)";
+        }
+        function background(element: Element): string {
+          const color = getComputedStyle(element).backgroundColor;
+          return !transparent(color) ? color : element.parentElement ? background(element.parentElement) : "rgb(255, 255, 255)";
+        }
         return elements.map((element) => {
           const style = getComputedStyle(element);
           const box = element.getBoundingClientRect();
+          const surface = background(element);
           return { width: box.width, height: box.height,
-            text: contrast(style.color, style.backgroundColor),
-            border: contrast(style.borderTopColor, style.backgroundColor) };
+            text: contrast(style.color, surface),
+            border: transparent(style.borderTopColor) || style.borderTopStyle === "none" ||
+              parseFloat(style.borderTopWidth) === 0 ? null :
+              contrast(style.borderTopColor, surface) };
         });
       });
       for (const control of renderedControls) {
         expect(control.width).toBeGreaterThanOrEqual(44);
         expect(control.height).toBeGreaterThanOrEqual(44);
         expect(control.text).toBeGreaterThanOrEqual(4.5);
-        expect(control.border).toBeGreaterThanOrEqual(3);
+        if (control.border !== null) expect(control.border).toBeGreaterThanOrEqual(3);
       }
       const region = sheet.getByRole("region", { name: /^(תוכן הכלים|Utilities content)$/ });
       await region.evaluate((element) => { element.scrollTop = element.scrollHeight; });

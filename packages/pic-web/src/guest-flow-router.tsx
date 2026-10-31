@@ -169,6 +169,10 @@ export function GuestFlowRouter() {
         activeKey={activeKey}
         direction={navigation.state.direction}
         userInitiated onTransitionComplete={() => {
+          // Interaction with the entering screen takes precedence over an older remembered target.
+          const focused = document.activeElement;
+          const panel = focused?.closest(".pic-horizontal-slide-panel:not([inert])");
+          if (panel && focused !== panel) return;
           const target = [...document.querySelectorAll<HTMLElement>("[data-navigation-focus], [data-testid], [data-move]")]
             .find((node) => {
               const focus = navigation.state.focus;

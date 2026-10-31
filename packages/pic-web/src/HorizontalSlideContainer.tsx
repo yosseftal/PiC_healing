@@ -180,6 +180,7 @@ function SlidePanel({
     }
     completionReportedRef.current = true;
     if (userInitiated && !panelRef.current?.closest("[inert]") &&
+      !panelRef.current?.contains(document.activeElement) &&
       !document.activeElement?.closest('[role="dialog"]')) {
       (focusTargetRef?.current ?? panelRef.current)?.focus();
     }

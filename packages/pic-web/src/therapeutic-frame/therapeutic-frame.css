@@ -100,13 +100,13 @@
 }
 
 .pic-therapeutic-frame__utility {
-  min-block-size: var(--size-pic-touch);
-  min-inline-size: var(--size-pic-touch);
+  min-block-size: 48px;
+  min-inline-size: 48px;
 }
 
 .pic-therapeutic-frame__utility > :first-child {
-  min-block-size: var(--size-pic-touch);
-  min-inline-size: var(--size-pic-touch);
+  min-block-size: 48px;
+  min-inline-size: 48px;
 }
 
 .pic-therapeutic-frame__stage {

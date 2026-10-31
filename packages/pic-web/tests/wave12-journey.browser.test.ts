@@ -145,7 +145,9 @@ for (const locale of ["he", "en"] as const) {
         await expect(gate).toBeFocused();
         await expect(gate).toMatchAriaSnapshot(`
           - dialog "${text.gate}":
-            - heading "${text.gate}" [level=2]
+            - banner:
+              - heading "${text.gate}" [level=2]
+              - button "${locale === "he" ? "סגירה וחזרה לסשן" : "Close and return to session"}"
             - paragraph
             - text: ${text.email}
             - textbox "${text.email}"
@@ -153,7 +155,7 @@ for (const locale of ["he", "en"] as const) {
             - textbox "${text.password}"
             - button "${text.save}"
             - button "${text.create}"
-            - button
+            - button "${locale === "he" ? "המשך ללא שמירה" : "Continue without saving"}"
         `);
         const gated = await guest(page);
         const initialSession = Object.values(gated.playerSessions)[0]!;

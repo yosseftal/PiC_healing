@@ -64,11 +64,14 @@ for (const locale of ["en", "he"] as const) {
       expect(await page.evaluate(() => localStorage.getItem("pic:guest-repository:v1"))).toBe(before);
       const geometry = await gate.evaluate((element) => ({
         top: element.getBoundingClientRect().top, bottom: element.getBoundingClientRect().bottom,
-        overflow: getComputedStyle(element).overflowY, documentWidth: document.documentElement.scrollWidth,
+        overflow: getComputedStyle(element).overflowY,
+        bodyOverflow: getComputedStyle(element.querySelector('[data-testid="persistence-gate-body"]')!).overflowY,
+        documentWidth: document.documentElement.scrollWidth,
       }));
       expect(geometry.top).toBeGreaterThanOrEqual(0);
       expect(geometry.bottom).toBeLessThanOrEqual(568);
-      expect(geometry.overflow).toBe("auto");
+      expect(geometry.overflow).toBe("hidden");
+      expect(geometry.bodyOverflow).toBe("auto");
       expect(geometry.documentWidth).toBeLessThanOrEqual(320);
     });
 }
