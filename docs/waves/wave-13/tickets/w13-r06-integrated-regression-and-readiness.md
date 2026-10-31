@@ -10,7 +10,7 @@ promotion, and sovereign completion, with a truthful release-readiness record.
 
 **Blocking:** None; final refinement verification.
 
-**Status:** ready-for-agent
+**Status:** in-progress — assembled local verification; overall readiness withheld
 **Specification:** [W13-R refinement specification](../specs/w13-refinement-spec.md).
 **Contract:** D1–D10 and Testing Decisions. **Audit coverage:** A10 and integrated A1–A9.
 **Execution gate:** Implementation is authorized by the current user parallel charter.
