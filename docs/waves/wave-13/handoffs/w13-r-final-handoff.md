@@ -35,7 +35,7 @@ All source paths below are relative to the actual repository root, not its paren
 | R03 | CLOSED, local scope | `e8bc5b6`; 510 local + 10 Chromium; [Resolution][r03]. |
 | R04 | CLOSED, local scope | `3e436ca`/`cae193d`; [Resolution](../tickets/w13-r04-uniform-actions-and-dismissal.md). |
 | R05 | CLOSED, local scope | `e0c22fb`; 513 local + 46 Chromium; [Resolution][r05]. |
-| R06 | IN-PROGRESS | Initial full Chromium 250 pass / 11 fail; [ticket and eventual Resolution][r06]. |
+| R06 | IN-PROGRESS | Full Chromium 250/261, then 260/261; final verification pending; [Resolution][r06]. |
 
 [r05]: ../tickets/w13-r05-accessible-rating-and-summary-recovery.md
 [r03]: ../tickets/w13-r03-phase-recovery-and-migration.md
@@ -58,7 +58,7 @@ Historical counts are not cumulative coverage totals. Branch counts overlap and 
 | R02/R04 checkpoint | 498 pass; 5 remote filtered | Selected 40/40 | Root typecheck, lint and dependency checks pass. |
 | R03 frozen branch | 510 pass, 49 files; 5 remote filtered | 10/10, both locales | Typecheck, lint, dependency checks pass. |
 | R05 frozen branch | 513 pass, 49 files; 5 remote filtered | 46/46, no retries | All static gates pass. |
-| R06 assembled source | Pending complete final run | First full run 250/261; final rerun pending | Final assembled gates pending. |
+| R06 assembled source | Pending final run | Full runs 250/261, then 260/261 | Final assembled gates pending. |
 
 R03 and R05 passed independent Standards and Spec review after their findings were repaired. R03's direct-mount focus and
 Guide restoration were proved in production Chromium, not only mounted tests. R05's superseded required-refresh regression
@@ -68,14 +68,23 @@ first failed, then passed with exactly one rating write. See [combined review ev
 
 R06's bounded new bilingual journey passed 2/2 before the complete suite. It combines removal/Undo, Rating reload, exact
 ID/order/value retention and contextual blind re-rating focus with the original promotion/completion safety assertions.
-Its initial independent Standards and Spec reviews were clear. Additional repairs need final re-review.
+Its independent Standards and Spec reviews, including bounded rechecks of the final repairs, are clear.
 
 The first complete R06 Chromium run discovered **261 cases in 32 files**, with **250 passed / 11 failed**, two workers and
 zero retries, in 7.3 minutes. Ten failures concern stale observations after R04: four select Back instead of Utilities,
 two expect scrolling on the dialog shell rather than its inner body, and four expect the old Gate accessibility snapshot.
 The eleventh is an English 320px scroll change, 40 to 210, observed on opening Utilities before changing language.
-Diagnosis must preserve the exact scroll assertion and distinguish a genuine user-visible jump from test admission timing.
-Temporary console probes in the isolated test file must be removed before final verification.
+The exact scroll assertion was retained. Focus-stack probes established a real late transition-completion autofocus after
+the entering panel already received user keyboard input. The bounded guard preserves that existing focus. The stronger
+48px assertion also exposed legacy unlayered utility CSS overriding the intended size with 44px; four logical minimums
+now enforce 48px. RTL geometry uses centers for the full-width heading. Contrast uses the visible ancestor background
+for transparent controls, with unchanged text 4.5:1 and painted-border 3:1 thresholds.
+All 11 originally failed cases subsequently passed in a targeted run. The next complete run passed 260/261, with a Hebrew
+reduced-motion keyboard failure. An admitted-focus probe reproduced the failure twice in three runs: the router's
+completion callback restored an older topic target after the user had focused a live, enabled descendant. The additional
+router guard preserves that existing descendant focus while retaining normal panel-to-heading restoration.
+Original keyboard and exact-scroll assertions remain unchanged. Temporary probes are removed; repeated focused and final
+complete Chromium/local/static gates remain pending in this checkpoint.
 
 Quota suspension invalidated earlier R03/R05 unit runs with an approximately eight-hour clock jump and worker timeouts.
 Their unchanged reruns and first failures remain separate evidence. The original audit's two intermittent case names are
