@@ -58,7 +58,7 @@ Historical counts are not cumulative coverage totals. Branch counts overlap and 
 | R02/R04 checkpoint | 498 pass; 5 remote filtered | Selected 40/40 | Root typecheck, lint and dependency checks pass. |
 | R03 frozen branch | 510 pass, 49 files; 5 remote filtered | 10/10, both locales | Typecheck, lint, dependency checks pass. |
 | R05 frozen branch | 513 pass, 49 files; 5 remote filtered | 46/46, no retries | All static gates pass. |
-| R06 assembled source | Pending final run | Full runs 250/261, then 260/261 | Final assembled gates pending. |
+| R06 assembled source | 525 pass, 49 files; 5 remote filtered | Final Chromium pending | All static gates pass. |
 
 R03 and R05 passed independent Standards and Spec review after their findings were repaired. R03's direct-mount focus and
 Guide restoration were proved in production Chromium, not only mounted tests. R05's superseded required-refresh regression
@@ -85,6 +85,12 @@ completion callback restored an older topic target after the user had focused a 
 router guard preserves that existing descendant focus while retaining normal panel-to-heading restoration.
 Original keyboard and exact-scroll assertions remain unchanged. Temporary probes are removed; repeated focused and final
 complete Chromium/local/static gates remain pending in this checkpoint.
+
+A first R06 unit invocation incorrectly inherited browser-only synthetic VITE configuration (462 pass / 63 fail / 5
+filtered). The affected suites passed 37/37 unchanged after removing those two variables; the canonical complete rerun passed
+525 tests in 49 files, with five remote cases filtered (108.49s, two workers). Preserve the configuration-error log
+separately from product verdicts. Unit fixtures require a clean process
+environment; synthetic public configuration is required only for production browser fixtures.
 
 Quota suspension invalidated earlier R03/R05 unit runs with an approximately eight-hour clock jump and worker timeouts.
 Their unchanged reruns and first failures remain separate evidence. The original audit's two intermittent case names are
@@ -166,9 +172,10 @@ unchanged. A duplicated UI focus-token matcher is a documented nonblocking maint
 
 ### Reproducible local commands
 
-From the repository root, in PowerShell (use equivalent shell quoting elsewhere):
+From the repository root, in a fresh test-only PowerShell session (use equivalent shell quoting elsewhere):
 
 ```powershell
+Remove-Item Env:VITE_SUPABASE_URL, Env:VITE_SUPABASE_ANON_KEY -ErrorAction SilentlyContinue
 $w13LocalArgs = @(
   'node_modules/vitest/vitest.mjs', 'run', 'packages/pic-web/src',
   '--exclude', '**/*.remote.test.*', '--exclude', '**/happy-path-e2e.test.tsx',
