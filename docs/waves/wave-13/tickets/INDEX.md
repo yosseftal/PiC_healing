@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-20 (Asia/Jerusalem).
 **Updated:** 2026-10-29 (Asia/Jerusalem).
-**Status:** W13-R01 through R05 done for local scope; W13-R06 convergence active.
+**Status:** Local work complete; W13-R01 through R05 closed, W13-R06 external release verification pending.
 W13-01 through W13-09 remain closed for the original approved implementation scope.
 W13-07 AC-01 and current Wave 13 manual QA remain explicitly pending under the accepted scope decisions.
 W13-09's dependent AC-01 remains unchecked as an accepted scope exception, not a passed upstream criterion.
@@ -21,7 +21,8 @@ The six W13-R tickets below are a separate refinement suite. Original tickets ar
 [Refinement specification](../specs/w13-refinement-spec.md) · [Refinement DAG](../INDEX.md#w13-r-refinement-suite)
 
 Published 2026-10-29 against audited baseline `6152e16`, using the approved conversation audit (`wave-13-audit`).
-W13-R01 through R05 are done for local scope. R06 is active after reviewed integration.
+W13-R01 through R05 are done for local scope. R06 local implementation and complete authorized verification are finished.
+Its overall closure is withheld for deferred remote/manual requirements under AC-09.
 Implementation follows the current parallel charter: R02 -> R03 and R04 -> R05, then R06 convergence.
 All implementation scope is inside `packages/pic-web`; ticket Resolution and index evidence are documentation exceptions.
 
@@ -226,3 +227,9 @@ Each branch owns an isolated checkout. R03 owns recovery/phase persistence; R05 
 Preserve stable data-navigation-focus tokens when changing accessible names; coordinate shared caller/composition edits.
 The orchestrator resolves shared files at convergence, owns main/indexes and serializes browser ports 4173/4174.
 All source must be frozen during final gates; save logs in the checkout's ignored .scratch directory.
+
+## Final refinement handoff
+
+Verified implementation `685e8fc`: 525 local tests passed, five embedded remote filtered, 261/261 Chromium,
+and root typecheck/lint/dependency checks passed. No local implementation remains to resume.
+Use the [master platform-transition handoff](../handoffs/w13-r-final-handoff.md) for source/evidence and the exact open gates.

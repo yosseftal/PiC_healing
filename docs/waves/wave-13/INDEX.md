@@ -14,7 +14,7 @@ The dependent W13-09 AC-01 also remains unchecked as an accepted scope exception
 ## W13-R refinement suite
 
 Published 2026-10-29 against audited baseline `6152e16`.
-Status: **W13-R01 through R05 closed for local scope; R06 convergence active**.
+Status: **All local implementation and verification complete; R01–R05 closed, R06 external readiness requirements pending**.
 The approved audit is the preceding conversation report (`wave-13-audit`); it is not a separate repository artifact.
 The refinement replaces the combined entry/rating flow with Listing → Priority → Rating and preserves engine contracts.
 Original ticket closures and evidence above remain historical; they do not certify this refinement.
@@ -160,3 +160,14 @@ Each branch owns an isolated checkout. R03 owns recovery/phase persistence; R05 
 Preserve stable data-navigation-focus tokens when changing accessible names; coordinate shared caller/composition edits.
 The orchestrator resolves shared files at convergence, owns main/indexes and serializes browser ports 4173/4174.
 All source must be frozen during final gates; save logs in the checkout's ignored .scratch directory.
+
+## Final refinement local checkpoint (2026-10-31)
+
+Verified implementation: `685e8fc2fbdd3bd62731ffc9cd0006eb16bda624`.
+525 local tests in 49 files passed; five embedded remote cases were filtered. Full Chromium: 261/261 in 32 files,
+two workers, zero retries. Root typecheck, lint and all-workspace dependency checks passed.
+R06 remains open only for unresolved release requirements; no authorized local implementation remains.
+Remote auth/integration, physical/native QA and inherited practical-copy approval remain separately pending.
+
+- [Master platform-transition handoff](handoffs/w13-r-final-handoff.md): exact source, status matrix, logs and resume protocol.
+- [R06 Resolution](tickets/w13-r06-integrated-regression-and-readiness.md): AC evidence and full failure/rerun provenance.

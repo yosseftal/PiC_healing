@@ -4,19 +4,22 @@
 
 ## Executive summary and Git checkpoint
 
-R01–R05 are CLOSED for the authorized local implementation scope. R06 is IN-PROGRESS in an isolated checkout.
+The authorized local implementation and verification are complete. R01–R05 are CLOSED for local scope.
+R06 remains IN-PROGRESS solely for deferred release requirements; all its local work is complete.
 Overall release readiness is withheld; deferred external and manual requirements are not successful gates.
 
 - Original audited source: `6152e16`; verified R01/R02/R04 baseline: `7a653ec`.
-- Current integrated checkpoint: `fc4ba6f9254f988451aac4a0c658ae86edb79ed5` on `main`.
+- **Final verified implementation SHA:** `685e8fc2fbdd3bd62731ffc9cd0006eb16bda624` on `main`.
+- Verification checkout commit: `328677d249c4821db1b2e2357c96c6e812f71bae`; its web tree is identical to main
+  (`git diff --exit-code 328677d HEAD -- packages/pic-web` passed after integration).
 - R03 integration: `e8bc5b6`; R05 integration: `e0c22fb`; local closure: `9bfdb16`.
-- R06 checkout base: `9bfdb16`; its uncommitted work is preserved in `.scratch/w13-r06`.
-- Main tracked working tree was clean before this handoff update. Final checkpoint verification remains pending.
-- No push was performed. Cached `origin/main` is `6152e16`; main was 21 commits ahead before this document.
+- R06 checkout base: `9bfdb16`; its final work is committed at `328677d` and the checkout is clean.
+- The main tracked working tree is clean at the committed documentation checkpoint; ignored evidence is retained.
+- No push was performed. Cached `origin/main` is `6152e16`; local refinement commits are ahead of that reference.
   This describes the local tracking reference, not a newly fetched remote state.
 
-The final verified implementation SHA will be recorded here after R06 verification. The documentation checkpoint is the
-commit containing this handoff; resolve its complete SHA with:
+The implementation SHA above identifies the exact verified code. The final documentation checkpoint is the commit
+containing this handoff; its full SHA is also reported in the delivery response and portable bundle. Resolve it with:
 
 ```sh
 git log -1 --format=%H -- docs/waves/wave-13/handoffs/w13-r-final-handoff.md
@@ -35,7 +38,7 @@ All source paths below are relative to the actual repository root, not its paren
 | R03 | CLOSED, local scope | `e8bc5b6`; 510 local + 10 Chromium; [Resolution][r03]. |
 | R04 | CLOSED, local scope | `3e436ca`/`cae193d`; [Resolution](../tickets/w13-r04-uniform-actions-and-dismissal.md). |
 | R05 | CLOSED, local scope | `e0c22fb`; 513 local + 46 Chromium; [Resolution][r05]. |
-| R06 | IN-PROGRESS | Full Chromium 250/261, then 260/261; final verification pending; [Resolution][r06]. |
+| R06 | IN-PROGRESS, external gates only | Local work complete: 525 local, 261 Chromium; [Resolution][r06]. |
 
 [r05]: ../tickets/w13-r05-accessible-rating-and-summary-recovery.md
 [r03]: ../tickets/w13-r03-phase-recovery-and-migration.md
@@ -58,7 +61,11 @@ Historical counts are not cumulative coverage totals. Branch counts overlap and 
 | R02/R04 checkpoint | 498 pass; 5 remote filtered | Selected 40/40 | Root typecheck, lint and dependency checks pass. |
 | R03 frozen branch | 510 pass, 49 files; 5 remote filtered | 10/10, both locales | Typecheck, lint, dependency checks pass. |
 | R05 frozen branch | 513 pass, 49 files; 5 remote filtered | 46/46, no retries | All static gates pass. |
-| R06 assembled source | 525 pass, 49 files; 5 remote filtered | Final Chromium pending | All static gates pass. |
+| R06 assembled source | 525 pass, 49 files; 5 remote filtered | 261/261, 32 files, zero retries | All static gates pass. |
+
+Final full Chromium took 6.6 minutes with two workers; canonical local verification took 108.49 seconds with two workers.
+Root `typecheck`, `lint -- --ignore-pattern '.scratch/**'` and all-workspace `depcruise` passed with zero violations.
+Web dependency cruise: 812 modules / 1,923 dependencies. No generic full-root `npm test` result is claimed.
 
 R03 and R05 passed independent Standards and Spec review after their findings were repaired. R03's direct-mount focus and
 Guide restoration were proved in production Chromium, not only mounted tests. R05's superseded required-refresh regression
@@ -83,8 +90,8 @@ All 11 originally failed cases subsequently passed in a targeted run. The next c
 reduced-motion keyboard failure. An admitted-focus probe reproduced the failure twice in three runs: the router's
 completion callback restored an older topic target after the user had focused a live, enabled descendant. The additional
 router guard preserves that existing descendant focus while retaining normal panel-to-heading restoration.
-Original keyboard and exact-scroll assertions remain unchanged. Temporary probes are removed; repeated focused and final
-complete Chromium/local/static gates remain pending in this checkpoint.
+Original keyboard and exact-scroll assertions remain unchanged. The focused journeys passed 15/15 explicit repetitions;
+the final full gate passed 261/261, with zero automatic retries. Temporary probes are removed.
 
 A first R06 unit invocation incorrectly inherited browser-only synthetic VITE configuration (462 pass / 63 fail / 5
 filtered). The affected suites passed 37/37 unchanged after removing those two variables; the canonical complete rerun passed
@@ -109,11 +116,13 @@ do not assume a clone contains these files. The checked-in ticket Resolutions pr
 - R05: `.scratch/w13-r05/.scratch/r05-renewed-local.log`, `r05-reviewed-browser.log` and reviewed static logs.
 - R06: `.scratch/w13-r06/.scratch/r06-evidence/`; `browser-inventory.log`, `full-browser.log`,
   `targeted-browser-local.log`, and scroll reproduction/probe logs. Traces and screenshots are under their run output folders.
+- Final R06 logs: `final-browser-verified.log`, `final-local-canonical.log`, `final-typecheck.log`, `final-lint.log`,
+  `final-depcruise.log`. These are included with `w13-r06__` prefixes in the portable text-log archive below.
 - A sandbox loopback-denied attempt is retained separately; it is infrastructure evidence, not a product assertion failure.
 
 ## Open and unresolved requirements
 
-1. R06 complete final Chromium, strict local selection and root static gates must pass on one frozen final source revision.
+1. All authorized local gates are complete on the final frozen source; no local implementation remains to resume.
 2. Remote network authentication, signup, real persistence/promotion and external-service integration are **DEFERRED** by
    explicit user instruction. Do not run generic root `npm test`, request a signup address, or silently lift this restriction.
 3. Physical keyboard/device and native screen-reader checks are **PENDING**. Automated focus/geometry evidence does not
@@ -127,7 +136,7 @@ and overall product readiness must be reported separately. Missing external/manu
 
 ## Seam and therapeutic data safety
 
-Comparison from `6152e16` through the integrated main checkpoint confirms **zero core engine or adapter modifications**,
+Comparison from `6152e16` through final implementation `685e8fc` confirms **zero core engine or adapter modifications**,
 and no migrations, seeds or lockfile changes. UI/runtime/test changes remain in `packages/pic-web`; wave records remain in
 `docs/waves/wave-13`. No new port, persistence schema or backend authority is introduced.
 
@@ -150,12 +159,12 @@ unchanged. A duplicated UI focus-token matcher is a documented nonblocking maint
    ticket Resolutions and this handoff. The user's implementation authorization persists; remote test deferral also persists.
 3. Verify `origin` is the intended repository (`https://github.com/yosseftal/PiC_healing.git`). On a clean matching branch,
    fetch and use fast-forward-only synchronization: `git fetch origin`, then `git pull --ff-only origin main`.
-   Check `git cat-file -e <verified-implementation-SHA>^{commit}` and whether it is an ancestor of HEAD.
+   Check `git cat-file -e '685e8fc2fbdd3bd62731ffc9cd0006eb16bda624^{commit}'` and whether it is an ancestor of HEAD.
    If unavailable, the local commits were not published: transfer the Git bundle from this machine instead of guessing
    that remote main includes the refinement. Verify the bundle before fetching its `main` into a separate local branch.
-4. On the original machine, R06 unfinished source is in `.scratch/w13-r06`; inspect its status and logs before editing.
-   Detached worktree commits are not automatically on main. Do not archive/remove a checkout containing needed evidence.
-   Other isolated refinement worktrees are clean historical sources, not the current integrated branch.
+4. On the original machine, `.scratch/w13-r06` is clean at `328677d`; main has its exact verified web tree at `685e8fc`.
+   Use integrated main rather than reopening a historical detached checkout. Do not remove checkouts containing evidence.
+   No local implementation is outstanding. The remaining work is the explicitly deferred verification listed above.
 5. Verify Node/npm and the lockfile. The working environment is Node **v24.21.0**, npm **11.19.0**, Playwright **1.63.0**.
    In a new clone install from the existing lockfile; do not regenerate it. Install the matching Chromium if absent.
    Never transfer the Windows dependency junctions or real `.env` secrets to another platform.
@@ -164,7 +173,8 @@ unchanged. A duplicated UI focus-token matcher is a documented nonblocking maint
 7. Run browsers from `packages/pic-web`, with synthetic public config, a locally installed Chromium and intercepted transport.
    Only one runner may own ports 4173/4174. Set a platform-correct `PLAYWRIGHT_BROWSERS_PATH`, or use its installed default.
    Use two workers, zero retries and a fresh output directory. Freeze source/fixtures during complete final gates.
-8. Resume only the open requirements listed above. Fix bounded web issues without weakening safety assertions or touching
+8. Resume only the open requirements listed above, with their required authorization. Fix bounded web issues without
+   weakening safety assertions or touching
    engine/adapters. Repeat a complete gate only after changes/failure justify it. Preserve first failures separately.
 9. Update every AC's evidence, ticket/index status and this handoff; commit atomic passing work with `[W13-R06]`.
    Verify a clean tracked working tree and report the exact implementation and documentation checkpoint SHAs.
@@ -202,5 +212,28 @@ Do not reuse the Windows browser path on another platform. Never substitute real
 
 ## Transition artifacts
 
-Final creation/verification of a portable main Git bundle and text-log evidence package is pending R06 completion.
-Ignored logs and browser traces are not contained in an ordinary clone or Git bundle.
+- [Portable main Git bundle](../../../../.scratch/w13-r-platform-main.bundle): contains the complete committed main history,
+  including this handoff and all ticket Resolutions. Its `main` tip is the final documentation checkpoint.
+- [Text-log evidence ZIP](../../../../.scratch/w13-r-transition-evidence.zip): R03/R05/R06 logs, with a README separating
+  final verdicts, failed runs, interruption, probes and configuration-error evidence.
+- Evidence ZIP SHA-256: `D80E6581D02FED4CB5A81D54601CC149F9758994710FEB7B1C54A19AF175E401`.
+- Bundle checksum: `.scratch/w13-r-platform-main.bundle.sha256`; verify it after transfer, then run `git bundle verify`.
+
+These ignored local artifacts must be transferred separately. A normal clone/Git bundle does not contain raw ignored logs.
+The text-log ZIP excludes trace ZIPs, screenshots, dependencies, browser binaries and environment files. Original trace and
+screenshot folders remain available at the logged local paths; transfer them separately or rerun the corresponding case.
+
+For a new destination, after transferring the bundle:
+
+```sh
+git bundle verify /path/to/w13-r-platform-main.bundle
+git clone --branch main /path/to/w13-r-platform-main.bundle PiC_healing
+cd PiC_healing
+git remote set-url origin https://github.com/yosseftal/PiC_healing.git
+git merge-base --is-ancestor 685e8fc2fbdd3bd62731ffc9cd0006eb16bda624 HEAD
+git status --porcelain
+```
+
+For an existing clone, verify it is clean first; fetch the bundle's `main` into a separate transition branch and inspect it.
+Do not force-update an existing branch or overwrite unrelated work. A divergent remote fast-forward failure requires
+reconciliation, not a reset. The local bundle is supplied because no remote publication was performed.

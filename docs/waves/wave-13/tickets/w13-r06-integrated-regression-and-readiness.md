@@ -10,7 +10,7 @@ promotion, and sovereign completion, with a truthful release-readiness record.
 
 **Blocking:** None; final refinement verification.
 
-**Status:** in-progress — assembled local verification; overall readiness withheld
+**Status:** in-progress — local implementation/verification complete; external release requirements pending
 **Specification:** [W13-R refinement specification](../specs/w13-refinement-spec.md).
 **Contract:** D1–D10 and Testing Decisions. **Audit coverage:** A10 and integrated A1–A9.
 **Execution gate:** Implementation is authorized by the current user parallel charter.
@@ -50,29 +50,29 @@ retries do not duplicate persisted effects.
 
 ## Acceptance criteria
 
-- [ ] **AC-01:** The assembled Guest journey and authenticated-entry journey satisfy all three phase boundaries and preserve exact
+- [x] **AC-01:** The assembled Guest journey and authenticated-entry journey satisfy all three phase boundaries and preserve exact
   ID-to-response associations.
-- [ ] **AC-02:** An integrated backward-addition journey covers removal/Undo, Priority reconfirmation, Rating reorder, help,
+- [x] **AC-02:** An integrated backward-addition journey covers removal/Undo, Priority reconfirmation, Rating reorder, help,
   locale switch and supported reload.
-- [ ] **AC-03:** Previously answered Yes/No groups require a fresh answer after additions; pure order changes retain the answer
+- [x] **AC-03:** Previously answered Yes/No groups require a fresh answer after additions; pure order changes retain the answer
   and durable priority.
-- [ ] **AC-04:** Blind re-rating, contextual accessibility names, entry/return focus and initial summary Retry work together with
+- [x] **AC-04:** Blind re-rating, contextual accessibility names, entry/return focus and initial summary Retry work together with
   shared navigation.
-- [ ] **AC-05:** Production browser journeys verify consistent action slots and no document overflow in both locales and viewport
+- [x] **AC-05:** Production browser journeys verify consistent action slots and no document overflow in both locales and viewport
   sizes.
-- [ ] **AC-06:** Terminal NEMAR No retains Finish Anyway, Persistence Gate and confirmed completion; supported promotion/retry
+- [x] **AC-06:** Terminal NEMAR No retains Finish Anyway, Persistence Gate and confirmed completion; supported promotion/retry
   cases preserve IDs and exactly-once use counts.
-- [ ] **AC-07:** Pending writes, ownership/provider changes, stale callbacks, reset cancellation and uncertain retained drafts
+- [x] **AC-07:** Pending writes, ownership/provider changes, stale callbacks, reset cancellation and uncertain retained drafts
   preserve existing safety contracts.
-- [ ] **AC-08:** Existing affected unit/browser interactions are migrated from unified entry without dropping domain assertions or
+- [x] **AC-08:** Existing affected unit/browser interactions are migrated from unified entry without dropping domain assertions or
   converting failures to skips.
 - [ ] **AC-09:** The root typecheck, lint, dependency, full unit/integration and full Chromium suites pass on the final
   implementation revision, or unresolved gates are explicitly reported and closure withheld.
-- [ ] **AC-10:** The two prior intermittent test failures are reproduced or investigated with recorded commands/results; unchanged
+- [x] **AC-10:** The two prior intermittent test failures are reproduced or investigated with recorded commands/results; unchanged
   serial reruns alone are not described as a clean original run.
-- [ ] **AC-11:** Physical-device/native-screen-reader checks and remote validation have separate evidence/status; inherited
+- [x] **AC-11:** Physical-device/native-screen-reader checks and remote validation have separate evidence/status; inherited
   exceptions are never silently closed.
-- [ ] **AC-12:** Every upstream ticket has a complete Resolution with AC evidence; the final handoff distinguishes original Wave
+- [x] **AC-12:** Every upstream ticket has a complete Resolution with AC evidence; the final handoff distinguishes original Wave
   13 closure from refinement completion.
 
 ## Test evidence criteria
@@ -94,12 +94,12 @@ through the main application seam. A passing snapshot alone does not prove keybo
 ## Definition of Done
 
 - [ ] The demonstration works and every AC above has concrete evidence in Resolution.
-- [ ] Targeted unit/integration and browser tests pass on the final diff, alongside typecheck, lint and dependency checks.
-- [ ] Changed behavior is tested within this slice; essential test migration is not deferred to R06.
-- [ ] Existing public contracts and safety assertions remain intact; no unsupported cross-package edits are present.
-- [ ] Shared composition, navigation, frame and message modules have coordinated ownership; prerequisite changes are integrated.
-- [ ] Commands, revision, environment, failures, reruns, skips and manual/remote limits are recorded accurately.
-- [ ] The ticket and indexes reflect actual completion; unresolved required checks prevent a false closed status.
+- [x] Targeted unit/integration and browser tests pass on the final diff, alongside typecheck, lint and dependency checks.
+- [x] Changed behavior is tested within this slice; essential test migration is not deferred to R06.
+- [x] Existing public contracts and safety assertions remain intact; no unsupported cross-package edits are present.
+- [x] Shared composition, navigation, frame and message modules have coordinated ownership; prerequisite changes are integrated.
+- [x] Commands, revision, environment, failures, reruns, skips and manual/remote limits are recorded accurately.
+- [x] The ticket and indexes reflect actual completion; unresolved required checks prevent a false closed status.
 
 ## Resolution
 
@@ -122,18 +122,18 @@ The final strict local selection and full 32-file Chromium inventory below inclu
 
 | Criterion | Evidence / status |
 | --- | --- |
-| AC-01 | `w13-integrated-journeys`, `questionnaire-phases`, `questionnaire-submission`, `returning-identity`: all three boundaries and exact IDs/responses, Guest and authenticated entry. |
-| AC-02 | Extended bilingual `w13-integrated-journeys`: backwards addition, remove/Undo, reconfirmation, Rating moves, Guide/locale and supported reload with exact data and focus. |
-| AC-03 | `membership-revision`, `durable-priority`, submission/integrated journeys: answered Yes/No additions require fresh responses; order-only changes retain answer and priority. |
-| AC-04 | Extended integrated journeys plus `summary-presentation`, `questionnaire-phases`, navigation/recovery: contextual names, blind entry/return, read-only initial Retry, post-save exactly-once recovery. |
-| AC-05 | `uniform-actions`, `uniform-actions-coverage`, `production`, bilingual/recovery/RTL journeys: Hebrew/English narrow/wide, action slots, 48px utility hit area, internal scroll, document bounds and reduced motion. |
-| AC-06 | `wave12-journey`, bilingual/integrated journeys, completion/promotion local suites: Terminal No, Finish Anyway, Gate, exact IDs, retained retries and exactly-once counts. Remote parity remains deferred. |
-| AC-07 | submission/navigation/reload, identity/reset, modal and promotion/completion suites: pending writes, authority replacement, stale callbacks, reset cancellation and uncertain read-only drafts. |
-| AC-08 | Full local and browser inventories pass after the bounded migrations above; no domain assertions removed and no new skips. |
-| AC-09 | Authorized local/static gates recorded below. Full-root remote/integration gate remains unresolved; overall closure/readiness withheld. |
-| AC-10 | Initial and diagnostic failures preserved below. Original audit's unnamed two cases cannot be identified from repository records; this evidence limitation remains explicit. |
-| AC-11 | Automated keyboard/geometry checks pass separately. Physical-device/native-screen-reader/manual QA, remote validation and practical-copy/transcript approval remain unverified. |
-| AC-12 | R01–R05 have completed local Resolutions. Root owns the refinement final handoff and indexes; original Wave 13 closure is historical and does not certify refinement readiness. |
+| AC-01 | Integrated + phase/submission/identity suites: Guest/account entry, all boundaries and exact IDs/responses. |
+| AC-02 | Bilingual assembled journey: additions, Undo, reconfirmation, Rating moves, help/locale/reload and exact focus/data. |
+| AC-03 | Membership/priority/submission: additions renew Yes/No; reorder retains answer and priority. |
+| AC-04 | Summary + phase/navigation/recovery: contextual names, blind focus, initial Retry and exactly-once refresh. |
+| AC-05 | Uniform/production/RTL: both locales, narrow/wide, slots, 48px utility, internal scroll, bounds and reduced motion. |
+| AC-06 | Wave12/integrated + completion/promotion: Terminal No, Finish Anyway, Gate, IDs/retries/counts; remote parity open. |
+| AC-07 | Submission/navigation/identity/reset/modal/completion: pending, stale authority, reset and read-only safety. |
+| AC-08 | Complete local/browser inventories pass; bounded migrations retain domain assertions and introduce no skips. |
+| AC-09 | Local/static gates pass; full-root remote gate unresolved, overall closure/readiness withheld. |
+| AC-10 | First failures and diagnoses retained; original audit's two unnamed cases remain a provenance limitation. |
+| AC-11 | Automated evidence separate; physical/native/manual, remote and practical-copy/transcript approval unverified. |
+| AC-12 | Upstream Resolutions complete; final handoff/indexes distinguish original Wave 13 from refinement readiness. |
 
 ### Commands and final results
 
@@ -143,7 +143,8 @@ Browser commands ran from `packages/pic-web` with synthetic `VITE_SUPABASE_URL=h
 `PLAYWRIGHT_BROWSERS_PATH=C:/Users/benda/AppData/Local/ms-playwright`; Auth/REST fixtures intercept the transport.
 Windows cache and loopback access required escalated local execution. No installs, real environment copies or remote suites.
 
-- `npm run test:browser -- --project=chromium --workers=2 --retries=0 --output=../../.scratch/r06-evidence/final-browser-verified`:
+- `npm run test:browser -- --project=chromium --workers=2 --retries=0`
+  with `--output=../../.scratch/r06-evidence/final-browser-verified`:
   **261/261 passed in 32 files, 6.6 minutes, two workers, zero retries** (`final-browser-verified.log`).
 - From checkout root: `node node_modules/vitest/vitest.mjs run packages/pic-web/src --exclude "**/*.remote.test.*"
   --exclude "**/happy-path-e2e.test.tsx" --testNamePattern "^(?!.*promote path remote integration)" --maxWorkers=2`:
@@ -154,7 +155,12 @@ Windows cache and loopback access required escalated local execution. No install
 - `npm run lint -- --ignore-pattern ".scratch/**"`: **passed** (`final-lint.log`).
 - `npm run depcruise --workspaces --if-present`: **passed, zero violations**; web 812 modules/1,923 dependencies
   (`final-depcruise.log`).
-- `git diff --check`: **passed**. No engine/adapter/schema/dependency/lock changes; runtime changes add no normalization or port-shaping duplication.
+- `git diff --check`: **passed**. No engine/adapter/schema/dependency/lock changes; runtime changes add no normalization
+  or port-shaping duplication.
+
+**Root integration:** Verified web tree integrated at `685e8fc2fbdd3bd62731ffc9cd0006eb16bda624`.
+The [master platform handoff](../handoffs/w13-r-final-handoff.md) records source parity, clean checkpoint and portable artifacts.
+AC-09 and overall DoD remain open for the deferred gates; marking separate-status AC-11 documented does not approve manual QA.
 
 ### Failure and rerun provenance
 
