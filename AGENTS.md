@@ -28,3 +28,11 @@ Change the root `package-lock.json` only when a dependency change is required by
 Open and closed tickets share `docs/waves/wave-N/tickets/`; Status and Resolution determine their state.
 Historical paths can be resolved through [the relocation ledger](docs/waves/RELOCATION.md).
 Documentation approval alone does not authorize implementation; wait for the user's ticket-suite green light.
+
+## Companion reference and interface language
+
+- Use [`docs/companion-reference/`](docs/companion-reference/README.md) as the read-only 8.12 source reference. Do not edit
+  Sigal's prompt or approved treatment text there. Runtime knowledge still comes only from the private Supabase Storage
+  bucket `companion-knowledge`, not from the Git reference bundle.
+- In Companion-facing UI, errors, and model-directed instructions, address the person as **משתמשת/משתמש** (user). Keep
+  **Event Manager** for internal PIC domain and architecture references; do not show that role label in Companion copy.

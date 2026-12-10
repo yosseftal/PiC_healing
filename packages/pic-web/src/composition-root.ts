@@ -1386,6 +1386,21 @@ const treatmentContentActions = {
   },
 };
 
+const companionAccess = {
+  getClient: getBrowserClient,
+  async getActiveTreatmentName(): Promise<string | null> {
+    const sessionId = guestFlowFacts.guestFlowFactsStore.getSnapshot().activePlayerSessionId;
+    if (sessionId === null) return null;
+    let session = playerSessionStore.getSnapshot(sessionId);
+    if (session === null) {
+      await playerSessionStore.refresh(sessionId);
+      session = playerSessionStore.getSnapshot(sessionId);
+    }
+    if (session === null) return null;
+    return (await repositoryPort.getTreatment(session.treatment_id))?.title ?? null;
+  },
+};
+
 /** Clears the tab-scoped treatment content cache between tests. */
 export function resetTreatmentContentCacheForTest(): void {
   parsedTreatmentContentById.clear();
@@ -1422,4 +1437,5 @@ export const compositionRoot = {
   promotePathActions,
   catalogActions,
   treatmentContentActions,
+  companionAccess,
 };

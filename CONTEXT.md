@@ -12,6 +12,8 @@ _Avoid_: Database (as if external), AI prediction, calculating outcomes
 **Event Manager**:
 The user's role: active director of their own healing, not a passive patient or generic end-user.
 _Avoid_: Patient, user (when meaning the healing role), client
+For the Companion interface only, use **משתמשת/משתמש** (user) in user-facing UI, errors, and model-directed wording. Keep
+Event Manager as the internal PIC domain role; never display that role label in Companion copy.
 
 **Atomic Focus**:
 One muscle-test question at a time; small sequential steps in the Player.

@@ -29,7 +29,7 @@ export function productionBoundary(mode: string): Plugin {
         if (isDevelopmentArtifact(id)) this.error(`Development artifact in production graph: ${id}`);
       }
       for (const file of Object.keys(bundle)) {
-        if (file !== "index.html" && !/^assets\/[^/]+\.(js|css|woff2?|png|svg|webp|ico)$/.test(file)) {
+        if (file !== "index.html" && !/^assets\/[^/]+\.(js|css|woff2?|png|jpe?g|svg|webp|ico)$/.test(file)) {
           this.error(`Unapproved production output: ${file}`);
         }
       }

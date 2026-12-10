@@ -5,7 +5,8 @@
   "outputDirectory": "dist",
   "routes": [
     { "src": "/", "dest": "/index.html" },
-    { "src": "/(?!index\\.html$|assets/).*", "status": 404 },
+    { "src": "^/api/companion$", "dest": "/api/companion" },
+    { "src": "/(?!index\\.html$|assets/|api/).*", "status": 404 },
     { "handle": "filesystem" },
     { "src": "/.*", "status": 404 }
   ]

@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>המלווה של PIC</title>
+<style>
+/* Layout: one-screen chat. Header with logo, scrolling conversation, composer pinned at the bottom. Official PIC palette: sage, lavender, mint. */
+:root {
+  --bg: #FFFFFF;
+  --bg-2: #FFFFFF;
+  --surface: #FFFFFF;
+  --ink: #000000;
+  --muted: #4F4F4F;
+  --accent: #5B9C85;
+  --brand: #81C7AF;
+  --lav: #447564;
+  --accent-soft: #EBF6F2;
+  --user-bubble: #EEE8F3;
+  --bot-bubble: #E6F4EE;
+  --line: #CFE9DF;
+  --danger: #9b2c2c;
+  --font-display: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161c1a; --bg-2: #1b1a1e; --surface: #1e2523; --ink: #e6ece9; --muted: #a9b5b0;
+    --accent: #81C7AF; --brand: #81C7AF; --lav: #C9BED0; --accent-soft: #24332d; --user-bubble: #2a2630; --bot-bubble: #1f322b; --line: #33403b; --danger: #f08a8a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161c1a; --bg-2: #1b1a1e; --surface: #1e2523; --ink: #e6ece9; --muted: #a9b5b0;
+  --accent: #81C7AF; --brand: #81C7AF; --lav: #C9BED0; --accent-soft: #24332d; --user-bubble: #2a2630; --bot-bubble: #1f322b; --line: #33403b; --danger: #f08a8a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: linear-gradient(135deg, var(--bg), var(--bg-2)); background-color: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 18px; line-height: 1.65; display: flex; flex-direction: column; }
+header { display: flex; min-height: 52px; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+header h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; white-space: nowrap; margin: 0; color: var(--accent); text-wrap: balance; }
+header img.logo { height: 38px; width: 38px; flex: none; border-radius: 50%; display: block; background: #fff; }
+header .spacer { flex: 1; }
+header .titles { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+#convTitle { max-width: 100%; font-size: .85rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: none; border: 0; padding: 0 2px 2px; text-align: start; font: inherit; font-size: .85rem; cursor: pointer; }
+#convTitle:empty { display: none; }
+.btn { font: inherit; font-size: 0.95rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 14px; padding: 7px 14px; cursor: pointer; }
+.btn:hover { border-color: var(--brand); background: var(--accent-soft); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+.btn.primary:hover { background: #447564; border-color: #447564; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--lav); outline-offset: 2px; }
+select { font: inherit; font-size: 0.9rem; min-width: 0; flex: 0 1 auto; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 6px 8px; max-width: 220px; }
+.note { font-size: 0.8rem; color: var(--muted); padding: 4px 12px; border-bottom: 1px solid var(--line); }
+#status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+#status.open { white-space: normal; }
+#status { font-size: 0.85rem; color: var(--muted); }
+#status:empty { display: none; }
+.menuNote { border: 0; padding: 4px 2px; margin: 8px 0 0; font-size: .85rem; }
+main { flex: 1; overflow-y: auto; padding: 0 0 14px; min-height: 0; }
+main > #log { padding: 14px 12px 0; }
+main > header { border-radius: 0; position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line); }
+main > .safety { max-width: none; margin: 0; padding: 4px 12px; background: var(--surface); }
+#log { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.msg { padding: 12px 16px; border-radius: 18px; max-width: 94%; font-size: 1.05rem; overflow-wrap: anywhere; }
+.msg.a { background: var(--bot-bubble, var(--surface)); border: 1px solid var(--line); align-self: flex-start; }
+.msg.u { background: var(--user-bubble); border: 1px solid #DDD3E6; align-self: flex-end; white-space: pre-wrap; }
+.msg p { margin: 0 0 0.5em; } .msg p:last-child { margin-bottom: 0; }
+.msg ul, .msg ol { margin: 0.3em 0 0.6em; padding-inline-start: 1.4em; }
+.msg.err { border-color: var(--danger); color: var(--danger); }
+.thinking { color: var(--muted); font-style: italic; }
+.msg img.inline-img { display: block; max-width: 100%; width: 320px; border-radius: 12px; margin: 8px 0; }
+footer { border-top: 1px solid var(--line); background: var(--surface); padding: 6px 10px; }
+#composer { max-width: 780px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; }
+textarea { flex: 1; font: inherit; font-size: 1.05rem; resize: none; min-height: 46px; max-height: 180px; border: 1px solid var(--line); border-radius: 23px; padding: 11px 16px; background: var(--surface); color: var(--ink); }
+.btn.round { width: 46px; height: 46px; min-width: 46px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+header .btn.round { width: 40px; height: 40px; min-width: 40px; }
+[dir="rtl"] .sendIcon { transform: scaleX(-1); }
+.btn[hidden] { display: none !important; }
+.safety { max-width: 780px; margin: 4px auto 0; font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.short { display: none; }
+@media (max-width: 600px) {
+  header h1 { display: none; }
+  header .spacer { display: none; }
+  select { flex: 1 1 auto; }
+  .btn { padding: 6px 10px; font-size: 0.85rem; }
+  .long { display: none; } .short { display: inline; }
+  .msg { max-width: 98%; }
+}
+dialog { border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--ink); max-width: min(560px, 92vw); padding: 18px; }
+.menuActs { display: flex; flex-direction: column; gap: 8px; }
+.menuActs .btn, .menuList .btn { width: 100%; text-align: start; }
+.menuList { display: flex; flex-direction: column; gap: 6px; max-height: 45vh; overflow-y: auto; }
+.menuList .btn.cur { background: var(--bot-bubble); border-color: var(--accent); font-weight: 600; }
+.menuList .d { opacity: .65; font-size: .85em; }
+#mDel { color: #A33; }
+.pcard { border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin: 10px 0; display: grid; gap: 6px; }
+.pcard label { font-size: .8rem; color: var(--muted); display: grid; gap: 2px; }
+.pcard input, .pcard textarea, .pcard select { font: inherit; font-size: .95rem; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--surface); color: var(--ink); min-height: 0; }
+.pcard textarea { resize: vertical; }
+#pracList { max-height: 60vh; overflow-y: auto; }
+.dayTip { display: grid; gap: 8px; background: var(--bot-bubble); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; margin: 0 0 8px; font-size: .9rem; }
+.dayTip[hidden] { display: none; }
+.dayBtns { display: flex; gap: 8px; flex-wrap: wrap; }
+dialog h2 { font-family: var(--font-display); font-weight: 600; margin: 0 0 8px; font-size: 1.15rem; }
+#memText { white-space: pre-wrap; background: var(--bg); border-radius: 8px; padding: 10px; max-height: 50vh; overflow-y: auto; font-size: 0.95rem; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+@media (prefers-reduced-motion: no-preference) { .msg { animation: in 0.15s ease-out; } @keyframes in { from { opacity: 0.4; } to { opacity: 1; } } }
+</style>
+</head>
+<body>
+<main id="main"><header>
+  <img class="logo" src="logo.png" alt="PIC Personal Information Center">
+  <div class="titles"><h1>המלווה של PIC</h1><button id="convTitle" type="button" title="שינוי שם השיחה"></button></div>
+  <span class="spacer"></span>
+  <button class="btn round" id="newBtn" type="button" aria-label="שיחה חדשה" title="שיחה חדשה"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <button class="btn round" id="menuBtn" type="button" aria-haspopup="dialog" aria-label="תפריט" title="תפריט"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button>
+</header>
+<div class="safety" data-he="בינה מלאכותית בגרסת ניסוי, לא רופאה ולא מטפלת. חירום: מד&quot;א 101 · מצוקה נפשית: ער&quot;ן 1201" data-en="An AI in a trial version, not a doctor or therapist. Emergency in Israel: MDA 101 · Emotional distress: ERAN 1201">בינה מלאכותית בגרסת ניסוי, לא רופאה ולא מטפלת. חירום: מד"א 101 · מצוקה נפשית: ער"ן 1201</div>
+<div class="note" id="status">טוען את חומרי השיטה...</div>
+<div id="log" aria-live="polite"></div></main>
+<footer>
+  <div id="dayTip" class="dayTip" hidden>
+    <span>יום חדש? אפשר לפתוח לו שיחה חדשה. התהליך, התרגולים והזיכרון ממשיכים איתך, והשיחה תהיה קלה ומהירה יותר.</span>
+    <span class="dayBtns"><button class="btn" id="dayNew" type="button">＋ שיחה חדשה להיום</button><button class="btn" id="dayNo" type="button">להמשיך כאן</button></span>
+  </div>
+  <form id="composer">
+    <textarea id="input" rows="1" placeholder="כתבו כאן..." aria-label="ההודעה שלך" data-ph-he="כתבו כאן..." data-ph-en="Type here..."></textarea>
+    <button class="btn round" id="stopBtn" type="button" hidden aria-label="עצירה" title="עצירה"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
+    <button class="btn primary round" id="sendBtn" type="submit" disabled aria-label="שליחה" title="שליחה"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" class="sendIcon"><path d="M2.5 21 22 12 2.5 3v7l13.5 2-13.5 2z" fill="currentColor"/></svg></button>
+  </form>
+  </footer>
+<dialog id="menuDlg">
+  <h2 data-he="תפריט" data-en="Menu">תפריט</h2>
+  <div class="menuActs">
+    <button class="btn" id="mNew" type="button" data-he="＋ שיחה חדשה" data-en="+ New chat">＋ שיחה חדשה</button>
+    <button class="btn" id="mPrac" type="button" data-he="התהליך שלי: תרגולים, נושאים ודירוגים" data-en="My process">התהליך שלי: תרגולים, נושאים ודירוגים</button>
+    <button class="btn" id="mMem" type="button" data-he="מה המלווה זוכרת" data-en="What the companion remembers">מה המלווה זוכרת</button>
+    <button class="btn" id="mRen" type="button" data-he="שינוי שם השיחה" data-en="Rename chat">שינוי שם השיחה</button>
+    <button class="btn" id="focusBtn" type="button" aria-pressed="false" data-he="מצב מותאם לקשב וריכוז (תשובות קצרות)" data-en="ADHD-friendly mode (short answers)">מצב מותאם לקשב וריכוז (תשובות קצרות)</button>
+    <button class="btn" id="mLang" type="button">English</button>
+    <button class="btn" id="mExport" type="button" data-he="ייצוא כל הנתונים שלי לקובץ" data-en="Export all my data to a file">ייצוא כל הנתונים שלי לקובץ</button>
+    <button class="btn" id="mDel" type="button" data-he="מחיקת השיחה הנוכחית" data-en="Delete current chat">מחיקת השיחה הנוכחית</button>
+  </div>
+  <p class="note menuNote" data-he="אפשר לדבר במקום להקליד: לחצו על המיקרופון במקלדת של הטלפון." data-en="You can talk instead of typing: tap the microphone on your phone keyboard.">אפשר לדבר במקום להקליד: לחצו על המיקרופון במקלדת של הטלפון.</p>
+  <p class="note menuNote" id="privNote" data-he="השיחות והזיכרון נשמרים באזור פרטי שלך. אף אחד אחר לא רואה אותם, גם לא סיגל." data-en="Your chats and memory are saved in your private space. No one else sees them, not even Sigal.">השיחות והזיכרון נשמרים באזור פרטי שלך. אף אחד אחר לא רואה אותם, גם לא סיגל.</p>
+  <h2 style="margin-top:14px" data-he="השיחות שלי" data-en="My chats">השיחות שלי</h2>
+  <div id="menuList" class="menuList"></div>
+  <div style="text-align:end;margin-top:12px"><button class="btn primary" id="mClose" type="button" data-he="סגירה" data-en="Close">סגירה</button></div>
+</dialog>
+<dialog id="renDlg">
+  <h2 data-he="שינוי שם השיחה" data-en="Rename chat">שינוי שם השיחה</h2>
+  <input id="renInput" type="text" maxlength="60" style="width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)">
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+    <button class="btn" id="renCancel" type="button" data-he="ביטול" data-en="Cancel">ביטול</button>
+    <button class="btn primary" id="renOk" type="button" data-he="שמירה" data-en="Save">שמירה</button>
+  </div>
+</dialog>
+<dialog id="expDlg">
+  <h2>ייצוא הנתונים שלי</h2>
+  <p class="note" style="border:0;padding:0">כאן כל השיחות, הזיכרון ורשומות התהליך שלך, בקובץ טקסט אחד. לחצי "העתקה", הדביקי בקובץ טקסט חדש במחשב (למשל בפנקס הרשימות) ושמרי אותו בשם pic-data.json.</p>
+  <textarea id="expText" readonly style="width:100%;height:160px;direction:ltr;font-size:.75rem"></textarea>
+  <div class="row">
+    <button class="btn" id="expClose" type="button">סגירה</button>
+    <button class="btn primary" id="expCopy" type="button">העתקה</button>
+  </div>
+</dialog>
+<dialog id="delDlg">
+  <h2 data-he="מחיקת השיחה" data-en="Delete this chat">מחיקת השיחה</h2>
+  <p id="delText" style="margin:0 0 6px"></p>
+  <p class="note" style="border:0;padding:0" data-he="אי אפשר לשחזר שיחה שנמחקה. דברים שכבר נכנסו לזיכרון של המלווה נשארים בו. אפשר למחוק אותם דרך &quot;מה המלווה זוכרת&quot; ברשימת השיחות." data-en="A deleted chat can't be restored. Things already in the companion's memory stay there; you can delete them via &quot;What the companion remembers&quot; in the chat list.">אי אפשר לשחזר שיחה שנמחקה. דברים שכבר נכנסו לזיכרון של המלווה נשארים בו. אפשר למחוק אותם דרך "מה המלווה זוכרת" ברשימת השיחות.</p>
+  <div class="row">
+    <button class="btn" id="delCancel" type="button" data-he="ביטול" data-en="Cancel">ביטול</button>
+    <button class="btn primary" id="delOk" type="button" style="background:var(--danger);border-color:var(--danger)" data-he="למחוק" data-en="Delete">למחוק</button>
+  </div>
+</dialog>
+<dialog id="pracDlg">
+  <h2>התרגולים שלי (בהטמעה)</h2>
+  <p class="note" style="border:0;padding:0" data-he="אלה הטיפולים שבהטמעה, כפי שהמלווה שומרת אותם. אפשר לתקן ולהשלים כאן כל פרט, והמלווה תעבוד לפי מה שכתוב." data-en="These are the treatments you are practicing, as the companion keeps them. You can correct or complete any detail here.">אלה הטיפולים שבהטמעה, כפי שהמלווה שומרת אותם. אפשר לתקן ולהשלים כאן כל פרט, והמלווה תעבוד לפי מה שכתוב.</p>
+  <div id="pracList"></div>
+  <h2 style="margin-top:14px">הנושאים והדירוגים שלי</h2>
+  <div id="topicList"></div>
+  <button class="btn" id="topicAdd" type="button">＋ הוספת נושא</button>
+  <h2 style="margin-top:14px">החלטות שכבר נבדקו</h2>
+  <div class="pcard"><label>החלטה בכל שורה, עם תאריך<textarea id="decText" rows="4"></textarea></label></div>
+  <div class="row">
+    <button class="btn" id="pracAdd" type="button" data-he="＋ הוספת תרגול" data-en="+ Add">＋ הוספת תרגול</button>
+    <button class="btn primary" id="pracSave" type="button" data-he="שמירה וסגירה" data-en="Save and close">שמירה וסגירה</button>
+  </div>
+</dialog>
+<dialog id="memDlg">
+  <h2 data-he="מה המלווה זוכרת עליך" data-en="What the companion remembers about you">מה המלווה זוכרת עליך</h2>
+  <p class="note" style="border:0;padding:0" data-he="זה הסיכום שהמלווה קוראת בתחילת כל מפגש. הוא מתעדכן במהלך השיחות." data-en="This is the summary the companion reads at the start of each session. It updates as you talk.">זה הסיכום שהמלווה קוראת בתחילת כל מפגש. הוא מתעדכן במהלך השיחות.</p>
+  <div id="memText"></div>
+  <div class="row">
+    <button class="btn" id="memClear" type="button" data-he="מחיקת הזיכרון" data-en="Delete memory">מחיקת הזיכרון</button>
+    <button class="btn primary" id="memClose" type="button" data-he="סגירה" data-en="Close">סגירה</button>
+  </div>
+</dialog>
+<script>
+(() => {
+  let LANG = "he";
+  try { LANG = localStorage.getItem("pic_lang") || "he"; } catch (e) { LANG = "he"; }
+  const T = (he, en) => LANG === "en" ? en : he;
+  let GREETING = "";
+  function applyLang() {
+    document.documentElement.lang = LANG; document.documentElement.dir = LANG === "en" ? "ltr" : "rtl";
+    document.querySelectorAll("[data-he]").forEach(el => { el.textContent = el.getAttribute("data-" + LANG); });
+    const inp = document.getElementById("input"); inp.placeholder = inp.getAttribute("data-ph-" + LANG); inp.setAttribute("aria-label", T("ההודעה שלך", "Your message"));
+    document.title = T("המלווה של PIC", "PIC Companion");
+    const h1 = document.querySelector("header h1"); if (h1) h1.textContent = T("המלווה של PIC", "PIC Companion");
+    GREETING = T("שלום, כאן המלווה של PIC. איך אוכל לעזור לך? מה מפריע לך?", "Hi, this is the PIC Companion. How can I help you? What's bothering you?");
+  }
+  applyLang();
+  const MAX_BYTES = 150000;
+  const enc = new TextEncoder();
+  const bytes = s => enc.encode(s).length;
+  const $ = id => document.getElementById(id);
+  const log = $("log"), main = $("main"), input = $("input"), sendBtn = $("sendBtn"), stopBtn = $("stopBtn"), statusEl = $("status"), menuBtn = $("menuBtn");
+
+  let K = null, sample = null, db = null, uid = null, toolsOK = false;
+  let index = { convs: [], deleted: [] }, conv = null, memory = { text: "", updated: 0 };
+  let busy = false, ctl = null, assistantCount = 0, focusMode = false, prevMsgs = [], pendingCatchup = null;
+
+  // ---------- text & markdown ----------
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const IMAGES = {
+    "מרכבה": { src: "merkava.jpg", alt: "המרכבה: הבית האנרגטי של הגוף" },
+    "משולש": { src: "fp_triangle.png", alt: "משולש אמא, אבא, ילד" },
+    "מראה": { src: "fp_mirror.jpg", alt: "ג' וז': הגבר כמראה שמשקפת תמונה מנוגדת" },
+    "מפגש": { src: "fp_meeting.jpg", alt: "ג' וז' נפגשים מתוך הבנה, והחיצים מראים את התנועה" },
+    "זוג-תפוח": { src: "fp_union.jpg", alt: "בני הזוג יוצרים יחד צורה אחת של תפוח" },
+    "תפוח": { src: "fp_apple.jpg", alt: "התפוח: סמל של זרימה, הבנה, שגשוג והרמוניה" },
+    "חץ": { src: "fp_arrow.png", alt: "קו המחשבה: מנקודה ג' אל המטרה A" },
+    "צעדים": { src: "fp_steps.png", alt: "התקדמות בצעדים של 1 ו-0 בדרך אל המטרה A" },
+    "טורוס": { src: "fp_torus.jpg", alt: "זרימת האנרגיה של התפוח" },
+    "ילד": { src: "fp_child.jpg", alt: "קו המחשבה של הילד אל המטרה שלו" },
+    "מנעד-רגשות": { src: "emotions_range.png", alt: "מנעד הרגשות, על פי מפת התודעה של דייוויד ר. הוקינס" }
+  };
+  function md(src) {
+    const imgs = [];
+    src = src.replace(/\[\[תמונה:\s*([^\]]+?)\s*\]\]/g, (m, name) => { const im = IMAGES[name]; if (!im) return ""; imgs.push(im); return "\u0000IMG" + (imgs.length - 1) + "\u0000"; });
+    const lines = esc(src).split("\n"); let html = "", list = null;
+    const inline = t => t.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(https:\/\/pic-healing\.com\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">לעמוד באתר PIC</a>');
+    const close = () => { if (list) { html += `</${list}>`; list = null; } };
+    let para = [];
+    const flush = () => { if (para.length) { html += `<p>${inline(para.join("<br>"))}</p>`; para = []; } };
+    for (const ln of lines) {
+      const ul = ln.match(/^\s*[-•*]\s+(.*)/), ol = ln.match(/^\s*\d+[.)]\s+(.*)/), h = ln.match(/^#{1,4}\s+(.*)/);
+      if (ul || ol) { flush(); const k = ul ? "ul" : "ol"; if (list !== k) { close(); html += `<${k}>`; list = k; } html += `<li>${inline((ul || ol)[1])}</li>`; }
+      else if (h) { flush(); close(); html += `<p><strong>${inline(h[1])}</strong></p>`; }
+      else if (!ln.trim()) { flush(); close(); }
+      else { close(); para.push(ln); }
+    }
+    flush(); close();
+    return html.replace(/\u0000IMG(\d+)\u0000/g, (m, i) => `<img class="inline-img" src="${imgs[+i].src}" alt="${imgs[+i].alt}">`);
+  }
+  const TOUCH = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  // while a reply streams in, follow it down only until its first line reaches the top of the screen, so long replies are read from the start
+  function follow(el) {
+    const hdr = main.querySelector("header"); const off = (hdr ? hdr.offsetHeight : 0) + 8;
+    const top = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - off;
+    const want = Math.min(main.scrollHeight - main.clientHeight, top);
+    if (main.scrollTop < want) main.scrollTop = want;
+  }
+  function addMsg(role, text, cls) {
+    const d = document.createElement("div");
+    d.className = "msg " + (role === "user" ? "u" : "a") + (cls ? " " + cls : "");
+    d.dir = "auto";
+    if (role === "user") d.textContent = text; else d.innerHTML = md(text);
+    log.appendChild(d); main.scrollTop = main.scrollHeight; return d;
+  }
+  // a returning person gets a friendly greeting by the time of day, one line that changes between pages
+  function greetingFor() {
+    if (LANG === "en" || !index.convs.filter(c => !conv || c.id !== conv.id).length) return GREETING;
+    const h = new Date().getHours();
+    const g = h >= 5 && h < 12 ? "בוקר טוב." : h >= 12 && h < 17 ? "צהריים טובים." : h >= 17 && h < 22 ? "ערב טוב." : "לילה טוב.";
+    const L = ["מה שלומך היום?", "איך ההרגשה היום?", "טוב לראות אותך שוב. מה עולה היום?", "איך היה מאז שדיברנו?", "מה נשמע?"];
+    let n = 0; for (const ch of String(conv && conv.id || Date.now())) n = (n * 31 + ch.charCodeAt(0)) % 9973;
+    return g + " " + L[n % L.length];
+  }
+  function renderConv() {
+    log.textContent = "";
+    addMsg("assistant", greetingFor());
+    for (const m of conv.messages) addMsg(m.r === "u" ? "user" : "assistant", m.c);
+  }
+
+  // ---------- retrieval ----------
+  const FINAL = { "ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ" };
+  const STOP = new Set("את של על עם זה זו זאת לא כן גם או כל יש אני הוא היא הם מה איך אם כי אבל רק עוד לי לך לו לה שלי שלך אנחנו אתה את היה הייתה להיות מאוד יותר אז כך עכשיו".split(" "));
+  const norm = s => s.replace(/[֑-ׇ]/g, "").replace(/[ךםןףץ]/g, c => FINAL[c]).toLowerCase().replace(/[^א-תa-z0-9]+/g, " ").trim();
+  function toks(s) {
+    const out = [];
+    for (const t of norm(s).split(" ")) {
+      if (t.length < 2 || STOP.has(t)) continue;
+      out.push(t);
+      if (t.length >= 4 && "והבלמשכ".includes(t[0])) out.push(t.slice(1));
+      if (t.length >= 5 && t.startsWith("וה")) out.push(t.slice(2));
+    }
+    return out;
+  }
+  let IDX = null;
+  function buildIndex() {
+    const df = new Map(); const docs = K.chunks.map((c, i) => {
+      const tf = new Map(); const all = toks(c.h + " " + c.h + " " + c.t);
+      for (const t of all) tf.set(t, (tf.get(t) || 0) + 1);
+      for (const t of tf.keys()) df.set(t, (df.get(t) || 0) + 1);
+      return { i, tf, len: all.length, hn: norm(c.h), head: norm(c.t.slice(0, 160)) };
+    });
+    const avg = docs.reduce((a, d) => a + d.len, 0) / docs.length;
+    IDX = { df, docs, avg, N: docs.length, tnames: K.treatments.map(n => ({ n, k: norm(n) })).filter(x => x.k.length >= 2) };
+  }
+  // ---------- the person's own history: all past conversations, searchable ----------
+  const OTHER = new Map(); // conv id -> {title, messages}
+  let histLoading = null;
+  function loadHistory() {
+    if (!db || !uid) return Promise.resolve();
+    if (histLoading) return histLoading;
+    histLoading = (async () => {
+      for (const c of index.convs) {
+        if (OTHER.has(c.id)) continue;
+        try { const d = await db.doc(P("c_" + c.id)).get(); if (d.exists) OTHER.set(c.id, { title: c.title, messages: JSON.parse(JSON.stringify(d.data().messages || [])) }); } catch (e) {}
+      }
+    })();
+    return histLoading;
+  }
+  function histDocs(skipRecentCurrent) {
+    const out = [];
+    for (const [id, o] of OTHER) {
+      if (conv && id === conv.id) continue;
+      o.messages.forEach((m, i) => out.push({ title: o.title, msgs: o.messages, i, m }));
+    }
+    if (conv) { const upto = Math.max(0, conv.messages.length - skipRecentCurrent); conv.messages.slice(0, upto).forEach((m, i) => out.push({ title: conv.title + " (השיחה הנוכחית, חלק מוקדם)", msgs: conv.messages, i, m })); }
+    return out;
+  }
+  function searchHistory(q, k, skipRecentCurrent, maxChars) {
+    const qs = [...new Set(toks(q))]; if (!qs.length) return "";
+    const docs = histDocs(skipRecentCurrent); if (!docs.length) return "";
+    const df = new Map(); const pre = docs.map(d => { const tf = new Map(); const all = toks(d.m.c); for (const t of all) tf.set(t, (tf.get(t) || 0) + 1); for (const t of tf.keys()) df.set(t, (df.get(t) || 0) + 1); return { d, tf, len: all.length || 1 }; });
+    const N = pre.length, avg = pre.reduce((a, x) => a + x.len, 0) / N;
+    const scored = [];
+    for (const x of pre) { let sc = 0; for (const t of qs) { const f = x.tf.get(t); if (!f) continue; const idf = Math.log(1 + (N - df.get(t) + 0.5) / (df.get(t) + 0.5)); sc += idf * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * x.len / avg)); } if (sc > 0) scored.push([sc, x.d]); }
+    scored.sort((a, b) => b[0] - a[0]);
+    const fmt = (m) => (m.ts ? new Date(m.ts).toLocaleDateString("he-IL") + " " : "") + (m.r === "u" ? "האדם: " : "המלווה: ");
+    let out = "", used = new Set();
+    for (const [, d] of scored.slice(0, k)) {
+      const key = d.title + "#" + d.i; if (used.has(key)) continue; used.add(key);
+      const prev = d.msgs[d.i - 1];
+      let piece = "[מתוך השיחה \"" + d.title + "\"]\n" + (prev && !used.has(d.title + "#" + (d.i - 1)) ? fmt(prev) + prev.c.slice(0, 700) + "\n" : "") + fmt(d.m) + d.m.c.slice(0, 2500);
+      if (out.length + piece.length > maxChars) break;
+      out += (out ? "\n\n---\n\n" : "") + piece;
+    }
+    return out;
+  }
+  function search(q, k) {
+    const qs = [...new Set(toks(q))]; if (!qs.length) return [];
+    const { df, docs, avg, N } = IDX; const scored = [];
+    for (const d of docs) {
+      let s = 0;
+      for (const t of qs) { const f = d.tf.get(t); if (!f) continue; const idf = Math.log(1 + (N - df.get(t) + 0.5) / (df.get(t) + 0.5)); s += idf * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * d.len / avg)); }
+      if (s > 0) scored.push([s, d.i]);
+    }
+    return scored.sort((a, b) => b[0] - a[0]).slice(0, k).map(x => x[1]);
+  }
+  function treatmentHits(text) {
+    const t = " " + norm(text) + " "; const ids = [];
+    for (const { k } of IDX.tnames) {
+      if (!t.includes(" " + k + " ") && !(k.length >= 5 && t.includes(k))) continue;
+      const last = h => h.split(" > ").pop();
+      for (const d of IDX.docs) if ((" " + norm(last(K.chunks[d.i].h)) + " ").includes(" " + k + " ")) ids.push(d.i);
+      if (k.length >= 5) for (const d of IDX.docs) if (d.hn.includes(k) || d.head.includes(k)) ids.push(d.i);
+    }
+    return [...new Set(ids)];
+  }
+  function chunkText(i) { const c = K.chunks[i]; return `[${c.f}${c.h ? " | " + c.h : ""}]\n${c.t}`; }
+  // the treatment currently in progress: the latest message in this chat that names one to three treatments
+  function activeTreatment() {
+    const ms = conv ? conv.messages.slice(-40) : [];
+    for (let j = ms.length - 1; j >= 0; j--) {
+      const ids = treatmentHits(ms[j].c);
+      if (!ids.length) continue;
+      const heads = new Set(ids.map(i => K.chunks[i].h.split(" > ").pop()));
+      if (heads.size <= 3) return ids.slice(0, 6);
+    }
+    return [];
+  }
+  // when the person writes about practice, bring in the texts of the treatments listed as in practice in the memory summary
+  function practiceTreatments(recent) {
+    const last = (recent.slice(-2).join(" ") || "");
+    if (!/תרגל|תרגול|תירגול|יעד|מטר|מנטר|הטמעה|בוקר|ערב|practice|goal/i.test(last)) return [];
+    const m = (memory.text || "").match(/טיפולים (?:בהטמעה|פתוחים)\s*:([\s\S]{0,1500})/);
+    const names = practice.filter(p => p.status !== DONE).map(p => p.name).join(" ");
+    const src = (m ? m[1] : "") + " " + names;
+    if (!src.trim()) return [];
+    return treatmentHits(src).slice(0, 8);
+  }
+  function retrieve(recent, budget) {
+    const picked = []; let used = 0;
+    const add = i => { if (picked.includes(i)) return; const s = chunkText(i); const b = bytes(s); if (used + b > budget) return; picked.push(i); used += b; };
+    activeTreatment().forEach(add);
+    practiceTreatments(recent).forEach(add);
+    treatmentHits(recent.slice(-3).join("\n")).slice(0, 8).forEach(add);
+    search(recent.slice(-1).join(" "), 6).forEach(add);
+    search(recent.slice(-3).join(" "), 6).forEach(add);
+    return picked.map(chunkText).join("\n\n---\n\n");
+  }
+
+  // ---------- prompt ----------
+  const fmtAgo = ms => { const h = ms / 3600000; if (h < 1) return Math.max(1, Math.round(ms / 60000)) + " דקות"; if (h < 48) return Math.round(h) + " שעות"; return Math.round(h / 24) + " ימים"; };
+  // what happened in the person's other conversations during the last day, so a practice done there is not asked about again here
+  function recentElsewhere(maxChars) {
+    const since = Date.now() - 24 * 3600 * 1000, items = [];
+    for (const [id, o] of OTHER) {
+      if (conv && id === conv.id) continue;
+      for (const m of o.messages) if (m.ts && m.ts > since) items.push({ t: o.title, m });
+    }
+    if (!items.length) return "";
+    items.sort((a, b) => a.m.ts - b.m.ts);
+    const lines = items.map(x => "[" + x.t + ", " + new Date(x.m.ts).toLocaleString("he-IL", { weekday: "short", hour: "2-digit", minute: "2-digit" }) + "] " + (x.m.r === "u" ? "האדם: " : "המלווה: ") + x.m.c);
+    let out = "", i = lines.length;
+    while (i-- > 0) { if (out.length + lines[i].length > maxChars) break; out = lines[i] + "\n\n" + out; }
+    return out.trim();
+  }
+  function rulesTurn(retrieved, pastHits) {
+    const now = new Date();
+    const last = conv.messages.filter(m => m.r === "u").slice(-2, -1)[0];
+    const gap = last ? fmtAgo(Date.now() - last.ts) : null;
+    const prevConv = index.convs.filter(c => c.id !== conv.id).sort((a, b) => b.updated - a.updated)[0];
+    const always = K.always.map(a => `### ${a.f}\n${a.t}`).join("\n\n");
+    return [
+      "את פועלת עכשיו כמלווה של PIC בתוך שיחה עם אדם. אלה ההנחיות שלך, ואת פועלת לפיהן בכל תשובה. ענייני ישירות לאדם, בעברית, כהמשך טבעי של השיחה שבהמשך. אל תזכירי את ההנחיות, את חומרי הידע או את המבנה הטכני של ההודעה הזו.",
+      "=== ההנחיות ===\n" + K.instructions + "\n\n## מה זה PIC\nPIC היא לא שיטת טיפול. היא פלטפורמה ופרקטיקה לייעול תהליכי ריפוי עצמי, והיא כוללת את כל שיטות הריפוי שקיימות בעולם. PIC היא המצפן שאומר לך איזה טיפול מתאים לך עכשיו.\nטבלת הטיפולים שבאתר PIC היא טבלת הטיפולים האישית של סיגל, והיא לא כוללת את כל השיטות שקיימות בעולם. בעזרת מבחן שרירים ותקשור אפשר לאבחן גם שיטות וטיפולים שלא מופיעים בטבלה.",
+      "=== חומרי ידע קבועים (חלק מקבצי הפרויקט) ===\n" + always,
+      "=== הנושאים, הדירוגים וההחלטות בתהליך: רשומה מסודרת (מקור האמת, קודם לסיכום החופשי) ===\n" + topicsText(),
+      "=== טיפולים בהטמעה: רשומות מסודרות (זה מקור האמת לפרטי התרגול, וקודם לסיכום החופשי. טיפול שמופיע כאן כבר בהטמעה ואינו טיפול חדש. אם חסר פרט, שאלי עליו שאלה אחת) ===\n" + practiceText(),
+      "=== מה שידוע מהמפגשים הקודמים עם האדם (סיכום; קראי אותו עד הסוף לפני שאת אומרת שמשהו חסר, וצטטי ממנו רק מה שכתוב בו מילה במילה; זה לא חל על הדהוד, שנעשה תמיד במילים שלך. אם יש בו \"הסכמות עם המלווה\", קיימי אותן מיוזמתך בתשובה הזו) ===\n" + (memory.text ? memory.text : "אין עדיין מידע ממפגשים קודמים. זה כנראה המפגש הראשון."),
+      (prevMsgs.length && conv.messages.length < 8 ? "=== סוף המפגש הקודם עם האדם (להמשכיות; אל תצטטי את זה לאדם) ===\n" + prevMsgs.map(m => (m.r === "u" ? "האדם: " : "המלווה: ") + m.c).join("\n\n").slice(-12000) : ""),
+      (() => { const j = journalText(); return j ? "=== יומן הימים האחרונים (דפים פנימיים שנכתבו בכל יום, מהישן לחדש). השתמשי בו כדי לעשות הקשר לדברים שהאדם סיפר בימים האחרונים, בלי שיצטרך לחזור עליהם. אל תצטטי אותו לאדם ואל תזכירי שיש יומן ===\n" + j : ""; })(),
+      (() => { const r = recentElsewhere(10000); return r ? "=== מה קרה ביממה האחרונה בשיחות אחרות של האדם (באותו תהליך; כרונולוגי, האחרון בסוף). תרגול, סיכום יום או בדיקה שנעשו שם כבר נעשו: אל תשאלי עליהם שוב ואל תבקשי לעשות אותם שוב. אפשר להתייחס לכך שכבר נעשו, ולהמשיך מהמקום שבו האדם נמצא עכשיו. אל תצטטי את זה לאדם ===\n" + r : ""; })(),
+      "=== קטעים מהשיחות הקודמות של האדם, שנשלפו לפי מה שעולה עכשיו (כולל חלקים מוקדמים של השיחה הנוכחית שכבר לא מופיעים בהמשך). אלה דבריו המדויקים: השתמשי בהם כדי לזכור, ואל תאמרי שמשהו לא נשמר לפני שבדקת" + (toolsOK ? ", גם בכלי search_history" : "") + ") ===\n" + (pastHits || "לא נמצאו קטעים קשורים."),
+      "=== קטעים מקבצי הידע שנשלפו לפי השיחה הנוכחית ===\n" + (retrieved || "לא נשלפו קטעים.") + (toolsOK ? "\n\nאם חסר לך הסבר של טיפול או חומר מהשיטה, השתמשי בכלי search_pic לפני שאת אומרת שאין לך אותו." : "\n\nאם חסר לך הסבר של טיפול, אמרי זאת ואל תמציאי."),
+      "=== שפה ===\n" + (LANG === "en" ? "ממשק הדף מוצג לאדם באנגלית. " : "") + "עני תמיד בשפה שבה האדם כותב. כשהשיחה באנגלית, השתמשי במונחים האלה: מאגר מידע אישי = PIC (Personal Information Center); מבחן שרירים = muscle testing; תקשור = channeling; התמקדות = focusing; תרשים הזרימה = the flowchart; טבלת הטיפולים = the treatment table; טבלת אבחון גורמים = the causes diagnosis table; שאלון ההכנה = the self-diagnosis questionnaire; ארבעת המרחבים = the four spaces: physical, emotional, energetic, consciousness; נכון/מדויק = right/accurate; רפואה שלמה = whole medicine; ריפוי תודעתי = consciousness healing; המלווה של PIC = the PIC Companion; סרוגייט = surrogate testing. שמות טיפולים: שינוי תודעתי = consciousness shift; חיזוק תודעתי = consciousness strengthening; צמצום = קשר = narrowing = connection; אפקט המראה = the mirror effect; אוקיינוס המחשבות = the ocean of thoughts; הפעלה קוסמית = cosmic activation; טיפול לייזר = laser treatment; מיגדלור = lighthouse; בריאה = creation; להיות ראוי = being worthy; איזון = balancing; תיקון = repair; שחרור = release; שחזור = regression (שחזור גלגולים = past-life regression; שחזור אירוע = event regression); שחרור דמות פנימית = inner figure release; השלמה עם העבר = making peace with the past; אותיות ומספרים = letters and numbers; בית = home; משפט/מילה = sentence/word; עתיד ורוד = bright future; אני לא רוצה/אני רוצה = I don't want/I want; איים בים החיים = islands in the sea of life; האנשה = personification; פיזיקה משפחתית = family physics; דפוס-הרגל = pattern-habit; חוזקות = strengths; גבול = boundary. שיטות מוכרות (רייקי, תטא הילינג, הו'אופונופונו, שיטת סדונה, גשטאלט, העבודה של ביירון קייטי, תקשורת מקרבת, הרפואה הגרמנית החדשה) בשמן המקובל באנגלית. כשמפנים באנגלית למוצרים באתר, אומרים שהאתר בעברית.",
+      "=== מצב מותאם לקשב וריכוז ===\n" + (focusMode ? "המצב פעיל עכשיו. עני בקצרה: עד 3 עד 4 משפטים קצרים, או רשימה קצרה. צעד אחד בכל פעם, ושאלה אחת בסוף. בלי הסברי רקע אלא אם האדם מבקש. כשמציגים רשימת טיפולים של מרחב, מציגים אותה כרשימה ממוספרת בלי הסברים." : "המצב לא פעיל. בשיחה הראשונה עם אדם, באותה הודעה שבה שואלים על לשון הפנייה (או מיד אחריה), אמרי בקצרה שיש גם מצב מותאם לקשב וריכוז: תשובות קצרות, צעד אחד בכל פעם, ושאלי אם הוא רוצה לעבוד כך. אם כן, עבדי כך מעכשיו ואמרי שאפשר להפעיל ולכבות אותו בכפתור \"מותאם לקשב וריכוז\" בראש הדף. אם האדם כבר ענה על זה (בשיחה או בזיכרון), אל תשאלי שוב ופעלי לפי מה שבחר."),
+      "=== תמונות שאפשר להציג לאדם ===\nכדי להציג תמונה, כתבי בשורה נפרדת בדיוק את הסימון שלה, והיא תופיע לאדם בשיחה. מציגים תמונה רק כשמגיעים לשלב שהיא שייכת אליו, ורק את התמונות שברשימה.\n- [[תמונה:מרכבה]]: בטיפול בית, בהדמיית המרכבה.\nפיזיקה משפחתית (השיטה של אירינה אוסיסקין; הסמלים מהמצגת של סיגל):\n- [[תמונה:משולש]]: עקרון משולש אמא-אבא-ילד.\n- [[תמונה:מראה]]: הגבר כמראה שמשקפת לאישה תמונה מנוגדת.\n- [[תמונה:מפגש]]: כשהאישה מבינה את תפקיד הגבר כמראה, נוצרת הבנה ותנועה.\n- [[תמונה:זוג-תפוח]]: בני הזוג יוצרים יחד צורה אחת של תפוח.\n- [[תמונה:תפוח]]: סמל התפוח ומשמעותו.\n- [[תמונה:חץ]]: קו המחשבה מנקודה ג' אל המטרה A.\n- [[תמונה:צעדים]]: התקדמות בצעדים של 1 ו-0.\n- [[תמונה:טורוס]]: זרימת האנרגיה של התפוח.\n- [[תמונה:ילד]]: קו המחשבה של הילד.\nרגש:\n- [[תמונה:מנעד-רגשות]]: מנעד הרגשות (על פי מפת התודעה של דייוויד ר. הוקינס), כשמסבירים על רגש או עובדים עם רגש בטיפול.",
+      "=== מידע על המפגש ===\nהתאריך והשעה עכשיו: " + now.toLocaleString("he-IL") + "." +
+        (gap ? " ההודעה הקודמת של האדם בשיחה הזו נשלחה לפני " + gap + "." : " זו תחילת שיחה חדשה.") +
+        (!conv.messages.length && prevConv ? " המפגש הקודם שלו היה לפני " + fmtAgo(Date.now() - prevConv.updated) + "." : ""),
+      "=== תזכורת לפני שאת עונה ===\nבשיחה: קודם נוכחות והחזקה למה שהאדם הביא, בקצרה ובלי להעמיס. בהובלת טיפול, תרגול או הדרכה: רק הצעד הנוכחי, בכמה משפטים קצרים, ושאלה אחת. מחכים לתשובה ורק אז ממשיכים. לא מציגים מראש את כל השלבים, את ההיגיון או רקע, אלא אם האדם מבקש. תשובה קצרה עדיפה על תשובה מלאה."
+    ].join("\n\n");
+  }
+  function buildInput() {
+    const recentUser = conv.messages.slice(-6).map(m => m.c);
+    let hist = conv.messages.slice(-50).map(m => ({ role: m.r === "u" ? "user" : "assistant", content: m.c }));
+    let retrieved = retrieve(recentUser, 30000);
+    const lastA = conv.messages.filter(m => m.r === "a").slice(-1)[0];
+    let pastHits = searchHistory(recentUser.slice(-2).join(" ") + " " + (lastA ? lastA.c.slice(0, 600) : ""), 10, 50, 14000);
+    let turns;
+    for (;;) {
+      turns = [{ role: "user", content: rulesTurn(retrieved, pastHits) }, { role: "assistant", content: GREETING }, ...hist];
+      const total = turns.reduce((a, t) => a + bytes(t.content), 0);
+      if (total <= MAX_BYTES) break;
+      if (pastHits.length > 4000) pastHits = pastHits.slice(0, Math.floor(pastHits.length * 0.6));
+      else if (hist.length > 6) hist = hist.slice(2);
+      else if (retrieved.length > 2000) retrieved = retrieved.slice(0, Math.floor(retrieved.length * 0.7));
+      else break;
+    }
+    if (turns[turns.length - 1].role !== "user") return null;
+    const last = turns[turns.length - 1];
+    // two modes: in the middle of diagnosis or treatment the process rules apply; otherwise the reminder is about presence and holding
+    const inProcess = !!(lastA && /מבחן שרירים|במבחן השרירים|בדקי בשריר|בדוק בשריר|כן או לא/.test(lastA.c));
+    const convNote = "\n\n(הערת מערכת, לא מהאדם ואין להזכיר אותה: נוכחות לפני תהליך. קודם החזיקי את מה שהאדם הביא: תני משמעות לרגע, והדהדי את הרגש ולא את הסיפור כעובדה. אל תמהרי לשלב הבא או לבדיקה. כשמשהו נפתח, הציעי בחירה (להישאר ולהתבונן, או להעמיק ולפתוח תהליך ריפוי), והלכי אחרי מה שהאדם כבר אמר שהוא רוצה. מי שבא לאבחן או לתרגל מקבל ליווי ענייני. לא להעמיס: בקצרה, לכל היותר שאלה אחת, ואפשר לסיים בלי שאלה. כשאותו נושא חוזר שוב ושוב, הזמיני להתבונן מהצד. לפני ששואלים על תרגול, בדקי אם הוא כבר נעשה היום בשיחה אחרת.)";
+    turns[turns.length - 1] = { role: "user", content: last.content + (!inProcess ? convNote : "\n\n(הערת מערכת, לא מהאדם ואין להזכיר אותה: את מובילה טיפול או בדיקה: רק הצעד הנוכחי ושאלה אחת, בתוך הטיפול שנבחר ולפי העדפות שהאדם כבר אמר. לפני בקשה לבדיקה, בדקי אם כבר נבדקה שאלה עם אותה משמעות, ואם התרגול כבר נעשה היום. בהוראת בדיקה, רק דרך ההתחברות של האדם, בלי תרגולים לצידה. נושא חדש: קודם שאלי אם נכון לאבחן גורם. פרשנות או כיוון שמכוונים את הטיפול: הציעי לבדוק. אם מבחן השרירים קשה, הציעי דרך אחרת. גם בתוך תהליך: כשעולה רגש, קודם החזיקי אותו.)") };
+    return turns;
+  }
+  const searchTool = {
+    name: "search_pic",
+    description: "מחפש בקבצי הידע של שיטת PIC (הסברי טיפולים, קורסים, קורס הבסיס, מאמרים, תקשורים) ומחזיר את הקטעים הרלוונטיים ביותר. השתמשי בו כשחסר לך הסבר של טיפול או חומר מהשיטה. הפרמטר query: שם הטיפול או מילות מפתח בעברית.",
+    inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
+    execute(inp) {
+      const q = String(inp.query || ""); const ids = [...new Set([...treatmentHits(q), ...search(q, 6)])];
+      let out = "", n = 0; for (const i of ids) { const s = chunkText(i); if (out.length + s.length > 15000) break; out += (n++ ? "\n\n---\n\n" : "") + s; }
+      return out || "לא נמצא חומר מתאים בקבצי הידע.";
+    }
+  };
+
+  const historyTool = {
+    name: "search_history",
+    description: "מחפש בכל השיחות הקודמות של האדם עם המלווה, וגם בחלק המוקדם של השיחה הנוכחית, ומחזיר את ההודעות הרלוונטיות עם תאריכים. השתמשי בו לפני שאת אומרת שמשהו לא נשמר או שאת לא זוכרת, וכשצריך ניסוח מדויק של משהו שהאדם אמר בעבר (מטרות, מהות, יעד, דירוגים, משפטים).",
+    inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
+    execute(inp) { return searchHistory(String(inp.query || ""), 12, 50, 16000) || "לא נמצאו הודעות מתאימות בשיחות הקודמות."; }
+  };
+
+  // ---------- storage ----------
+  const chains = {};
+  function write(path, data) {
+    if (!db || !uid) return Promise.resolve();
+    const once = () => db.doc(path).set(data);
+    const p = (chains[path] || Promise.resolve()).then(once).catch(e => {
+      if (e && e.code === "unavailable") return new Promise(r => setTimeout(r, 800 + Math.random() * 1200)).then(once);
+      throw e;
+    }).catch(e => {
+      console.warn("save failed", path, e && e.code);
+      if (e && e.code === "quota_exceeded") setStatus(T("האחסון מלא. השיחה לא נשמרה.", "Storage is full. The chat was not saved."));
+      else warnNoSave(e && e.code);
+    });
+    chains[path] = p; return p;
+  }
+  let saveBlocked = false;
+  function warnNoSave(code) {
+    if (saveBlocked) return; saveBlocked = true;
+    statusEl.style.color = "var(--danger)"; statusEl.classList.add("open");
+    if (code && code !== "invalid_argument") { setStatus(T("שימו לב: השמירה נכשלה (" + code + "). השיחה והזיכרון עלולים לא להישמר. רעננו את הדף, ואם זה חוזר, ספרו לסיגל.", "Note: saving failed (" + code + "). Your chat and memory may not be saved. Refresh the page, and if it happens again, tell Sigal.")); return; }
+    setStatus(T("שימו לב: השיחה והזיכרון לא נשמרים אצלך, כי ההרשאה שלך לדף היא לצפייה או לתגובה בלבד. בקשו מסיגל לשנות את ההרשאה שלכם ל-Editor.", "Note: your chats and memory are not being saved, because your access to this page is view or comment only. Ask Sigal to change your access to Editor."));
+  }
+  const P = k => "data/users/" + uid + "/" + k;
+  // the chat list may be changed from another tab or device: read the saved list, merge, then save
+  let idxChain = Promise.resolve();
+  function saveIndex() {
+    if (!db || !uid) return Promise.resolve();
+    idxChain = idxChain.then(async () => {
+      let remote = { convs: [], deleted: [] };
+      try { const sn = await db.doc(P("index")).get(); if (sn.exists) remote = { convs: sn.data().convs || [], deleted: sn.data().deleted || [] }; } catch (e) { console.warn("index read failed", e && e.code); }
+      const del = new Set([...(remote.deleted || []), ...(index.deleted || [])]);
+      const map = new Map();
+      for (const e of remote.convs) map.set(e.id, Object.assign({}, e));
+      for (const e of index.convs) {
+        const r = map.get(e.id);
+        if (!r) { map.set(e.id, Object.assign({}, e)); continue; }
+        r.updated = Math.max(r.updated || 0, e.updated || 0);
+        if ((e.tt || 0) > (r.tt || 0)) { r.title = e.title; r.tt = e.tt; }
+      }
+      const convs = [...map.values()].filter(c => !del.has(c.id)).sort((a, b) => (a.updated || 0) - (b.updated || 0)).slice(-200);
+      index = { convs, deleted: [...del].slice(-200) };
+      if (conv) { const m = index.convs.find(c => c.id === conv.id); if (m && m.title) conv.title = m.title; }
+      fillSel();
+      await write(P("index"), { convs: index.convs, deleted: index.deleted });
+    });
+    return idxChain;
+  }
+  function saveConv() {
+    let msgs = conv.messages;
+    while (msgs.length > 4 && bytes(JSON.stringify(msgs)) > 200000) msgs = msgs.slice(2);
+    conv.messages = msgs;
+    write(P("c_" + conv.id), { messages: msgs });
+    const meta = index.convs.find(c => c.id === conv.id);
+    OTHER.set(conv.id, { title: conv.title, messages: conv.messages });
+    if (meta) { meta.updated = Date.now(); } else index.convs.push({ id: conv.id, title: conv.title, tt: conv.tt || 0, created: Date.now(), updated: Date.now() });
+    saveIndex();
+    fillSel();
+  }
+  async function loadConv(id) {
+    { const m = index.convs.find(c => c.id === id) || {}; conv = { id, title: m.title || "שיחה", tt: m.tt || 0, messages: [] }; }
+    if (db && uid) { try { const s = await db.doc(P("c_" + id)).get(); if (s.exists) conv.messages = JSON.parse(JSON.stringify(s.data().messages || [])); } catch (e) { console.warn(e); } }
+    assistantCount = conv.messages.filter(m => m.r === "a").length;
+    renderConv(); fillSel(); checkDayTip(); refreshRecent(); loadJournal();
+  }
+  async function refreshRecent() {
+    if (!db || !uid) return;
+    const since = Date.now() - 24 * 3600 * 1000;
+    try { const si = await db.doc(P("index")).get(); if (si.exists) for (const rc of (si.data().convs || [])) { if (!index.convs.find(c => c.id === rc.id)) continue; const lc = index.convs.find(c => c.id === rc.id); if ((rc.updated || 0) > (lc.updated || 0)) lc.updated = rc.updated; } } catch (e) {}
+    for (const c of index.convs) {
+      if (conv && c.id === conv.id) continue;
+      if ((c.updated || 0) < since) continue;
+      try { const d = await db.doc(P("c_" + c.id)).get(); if (d.exists) OTHER.set(c.id, { title: c.title, messages: JSON.parse(JSON.stringify(d.data().messages || [])) }); } catch (e) {}
+    }
+  }
+  // suggest a fresh chat for a new day once a chat has grown long (the process, practices and memory carry over)
+  function checkDayTip() {
+    const el = $("dayTip"); el.hidden = true;
+    return; // daily pages now open by themselves, so the suggestion is no longer needed
+    if (!conv || conv.messages.length < 40) return;
+    const last = conv.messages[conv.messages.length - 1];
+    if (!last || !last.ts) return;
+    const today = new Date().toDateString();
+    if (new Date(last.ts).toDateString() === today) return;
+    try { if (localStorage.getItem("pic_daytip") === conv.id + "|" + today) return; } catch (e) {}
+    el.hidden = false;
+  }
+  function newConv() {
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    conv = { id, title: T("שיחה חדשה", "New chat"), messages: [] }; assistantCount = 0; loadPrev(); renderConv(); fillSel(); checkDayTip(); input.focus();
+  }
+  async function loadPrev() {
+    prevMsgs = [];
+    const pc = index.convs.filter(c => conv && c.id !== conv.id).sort((a, b) => b.updated - a.updated)[0];
+    if (!pc || !db || !uid) return;
+    try { const sn = await db.doc(P("c_" + pc.id)).get(); if (sn.exists) prevMsgs = (sn.data().messages || []).slice(-12); } catch (e) { prevMsgs = []; }
+  }
+  function fillSel() {
+    const box = $("menuList"); box.textContent = "";
+    const list = index.convs.slice().sort((a, b) => b.updated - a.updated);
+    if (conv && !list.find(c => c.id === conv.id)) list.unshift({ id: conv.id, title: conv.title, updated: Date.now() });
+    for (const c of list) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn" + (conv && c.id === conv.id ? " cur" : "");
+      b.textContent = (c.title || T("שיחה", "Chat")) + " ";
+      const d = document.createElement("span"); d.className = "d"; d.textContent = "· " + new Date(c.updated).toLocaleDateString(T("he-IL", "en-GB")); b.appendChild(d);
+      b.addEventListener("click", () => { $("menuDlg").close(); if (conv && c.id === conv.id) return; if (conv && conv.messages.length >= 2) updateMemory(); loadConv(c.id); });
+      box.appendChild(b);
+    }
+    if (!list.length) { const n = document.createElement("div"); n.className = "note"; n.style.border = "0"; n.textContent = T("עדיין אין שיחות שמורות.", "No saved chats yet."); box.appendChild(n); }
+    $("convTitle").textContent = conv ? "✎ " + (conv.title || T("שיחה", "Chat")) : "";
+    $("mLang").textContent = LANG === "en" ? "עברית" : "English";
+    $("mDel").hidden = !(conv && conv.messages.length);
+  }
+
+  // ---------- memory ----------
+  // ---------- practice records (treatments in practice), kept separately from the free summary ----------
+  let practice = [], topics = [], decisions = "";
+  const PF = [["name","שם הטיפול"],["space","מרחב"],["topic","נושא"],["essence","מהות / מה מטמיעים"],["practice","מה מתרגלים"],["perDay","כמה פעמים ביום"],["duration","משך"],["start","תאריך התחלה"],["checkDate","תאריך לבדיקת סיום"],["notes","הערות (ניסוחים של האדם, מה כבר נבדק)"]];
+  const ACTIVE = "בהטמעה", DONE = "הסתיים בהצלחה מלאה";
+  function practiceText() {
+    const act = practice.filter(p => p.status !== DONE);
+    if (!act.length) return "אין כרגע רשומות של טיפולים בהטמעה.";
+    return act.map((p, i) => (i + 1) + ". " + PF.filter(([k]) => p[k]).map(([k, l]) => l + ": " + p[k]).join(" | ") + " | סטטוס: " + (p.status || ACTIVE)).join("\n");
+  }
+  // merge with what is saved (another tab or device may have added records), then save
+  const pracDeleted = new Set();
+  let pracChain = Promise.resolve();
+  function savePractice() {
+    if (!db || !uid) return Promise.resolve();
+    pracChain = pracChain.then(async () => {
+      try {
+        const sn = await db.doc(P("practice")).get();
+        if (sn.exists) {
+          const rd = JSON.parse(JSON.stringify(sn.data()));
+          const mergeById = (remote, local) => { const ids = new Set(local.map(x => x.id)); return local.concat((remote || []).filter(x => x && x.id && !ids.has(x.id) && !pracDeleted.has(x.id))); };
+          practice = mergeById(rd.items, practice); topics = mergeById(rd.topics, topics);
+          if (!decisions && rd.decisions) decisions = rd.decisions;
+        }
+      } catch (e) {}
+      await write(P("practice"), { items: practice.slice(-40), topics: topics.slice(-40), decisions: decisions.slice(0, 20000) });
+    });
+    return pracChain;
+  }
+  function topicsText() {
+    const t = topics.map((x, i) => (i + 1) + ". " + x.name + (x.scale ? " | סולם: " + x.scale : "") + (x.ratings ? " | דירוגים: " + x.ratings : "")).join("\n");
+    const how = (decisions || "").split("\n").filter(l => /דרך ה?(התחברות|בדיקה)|לבדוק בשריר|במבחן השרירים ולא|מבחן שרירים בלבד/.test(l));
+    const head = how.length ? "דרך הבדיקה של האדם (הוראת בדיקה כוללת רק את זה, בלי תרגולים או תרגילי הרגעה לצידה):\n" + how.join("\n") + "\n\n" : "";
+    return head + (t || "אין עדיין רשומה של נושאים.") + (decisions ? "\n\nהחלטות שכבר נבדקו בתהליך (לא בודקים אותן שוב):\n" + decisions : "");
+  }
+  // ---------- daily journal: a short internal page per day, so details from recent days stay connected ----------
+  let journal = {}, journalLoaded = false, jBusy = false;
+  async function loadJournal() {
+    if (journalLoaded || !db || !uid) return;
+    try { const sn = await db.doc(P("journal")).get(); if (sn.exists) journal = JSON.parse(JSON.stringify(sn.data().days || {})); } catch (e) {}
+    journalLoaded = true;
+  }
+  const dayKey = ts => { const d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  function journalText() {
+    return Object.keys(journal).sort().slice(-7).map(k => { const [y, m, d] = k.split("-"); return "[" + (+d) + "." + (+m) + "." + y + "] " + (journal[k].text || ""); }).join("\n\n");
+  }
+  async function updateJournal() {
+    if (!sample || jBusy || !db || !uid) return;
+    jBusy = true;
+    try {
+      await loadJournal();
+      const start = new Date(); start.setHours(0, 0, 0, 0); const since = start.getTime(), key = dayKey(Date.now());
+      const items = [], add = (title, ms) => { for (const m of ms || []) if (m.ts && m.ts >= since) items.push({ t: title, m }); };
+      if (conv) add(conv.title, conv.messages);
+      for (const [id, o] of OTHER) if (!conv || id !== conv.id) add(o.title, o.messages);
+      if (items.some(x => x.m.r === "u")) {
+        items.sort((a, b) => a.m.ts - b.m.ts);
+        let txt = items.map(x => (x.m.r === "u" ? "האדם: " : "המלווה: ") + x.m.c).join("\n\n");
+        if (txt.length > 30000) txt = txt.slice(-30000);
+        const prev = (journal[key] && journal[key].text) || "";
+        const prompt = "את כותבת דף יומן פנימי וקצר ליום " + new Date().toLocaleDateString("he-IL") + ", עבור מלווה דיגיטלית של שיטת PIC, כדי שבימים הבאים היא תזכור מה האדם סיפר ותעשה את הקשר בעצמה, בלי שהאדם יצטרך לחזור על דברים. כתבי עד 10 שורות קצרות: מה האדם סיפר על חייו (אירועים, אנשים בשמם, תוכניות ותאריכים), איך הרגיש, מה עלה, מה נעשה ומה נבדק, ומה נשאר פתוח או צפוי לקרות. השתמשי במילים של האדם, וניסוחים חשובים העתיקי מילה במילה. בלי פרשנות, בלי עצות ובלי מה שהמלווה הציעה, אלא אם האדם בחר בזה. אם יש כבר דף להיום, עדכני אותו ושמרי את כל מה שכתוב בו. החזירי רק את טקסט הדף.\n\nהדף הקיים להיום:\n" + (prev || "(אין)") + "\n\nההודעות של היום, מכל השיחות:\n" + txt;
+        const r = await sample(prompt, { modelTier: "default", cache: false });
+        const t = (r.text || "").trim().slice(0, 1500);
+        if (t) {
+          journal[key] = { text: t, updated: Date.now() };
+          const keys = Object.keys(journal).sort(); while (keys.length > 120) delete journal[keys.shift()];
+          await write(P("journal"), { days: journal });
+        }
+      }
+    } catch (e) { console.warn("journal update failed", e && (e.code || e.message)); }
+    jBusy = false;
+  }
+  let pracBusy = false;
+  async function updatePractice(msgs) {
+    updateJournal();
+    if (!sample || pracBusy || !msgs || msgs.length < 2) return;
+    const recentMsgs = msgs.slice(-20);
+    const recent = recentMsgs.map(m => (m.r === "u" ? "האדם: " : "המלווה: ") + m.c).join("\n\n");
+    if (!/תרגול|תרגל|הטמעה|יעד|מהות|פעם ביום|פעמיים|ימים|הסתיים|דירוג|לדרג|נושא|נכון לי|מבחן שרירים|\b\d{1,2}\b/.test(recent)) return;
+    pracBusy = true;
+    const prompt = "את מתחזקת רשומות מסודרות של תהליך ריפוי עבור מלווה דיגיטלית של שיטת PIC: (1) טיפולים בהטמעה, כלומר טיפולים שיש בהם תרגול פעיל: מה מתרגלים, כמה פעמים ביום ועד מתי; (2) רשימת הנושאים של האדם עם הסולם והדירוגים לפי תאריכים; (3) החלטות שנבדקו בתהליך והעדפות שהאדם אמר על דרך העבודה (למשל על אילו נושאים נכון לטפל יחד, האם נכון לאבחן גורם, דרך ההתחברות, \"מעדיפה לבדוק בשריר ולא להתחבר עכשיו לגוף ולרגש\"). דרך הבדיקה שהאדם בחר או תיקן נרשמת בשורה שמתחילה ב\"דרך ההתחברות:\", בנפרד מהתרגולים (תרגול כמו יד על החזה אינו דרך בדיקה).\n\nטיפולים בהטמעה קיימים (JSON):\n" + JSON.stringify(practice) + "\n\nנושאים קיימים (JSON):\n" + JSON.stringify(topics) + "\n\nהחלטות קיימות:\n" + (decisions || "(אין)") +
+      "\n\nקטע אחרון מהשיחה (" + new Date().toLocaleDateString("he-IL") + "):\n" + recent +
+      "\n\nעדכני את הטיפולים בהטמעה לפי הקטע: הוסיפי טיפול שנכנס עכשיו להטמעה; השלימי פרטים שנבדקו או שהאדם אמר; שני סטטוס ל\"" + DONE + "\" רק אם נבדק או נאמר שהטיפול הסתיים בהצלחה מלאה. כללים: אל תמחקי רשומות. אל תקצרי ואל תנסחי מחדש שדות קיימים: העתיקי אותם כלשונם, אלא אם הקטע מתקן אותם. ניסוחים שהאדם בחר (מטרות, מהות, יעד, משפטים) נשמרים מילה במילה. אל תמציאי פרטים שלא נאמרו; שדה לא ידוע נשאר ריק. הבחיני בין טיפול שכבר קיים ברשומות לבין טיפול חדש: אל תיצרי רשומה כפולה לאותו טיפול. קבלת מידע (תקשור, תובנה) שהסתיימה איננה בהטמעה, וגם טיפול חד-פעמי שנעשה איננו בהטמעה; תרגול בלי מסגרת קבועה נרשם בהטמעה עם \"ללא הגבלה, כל עוד מרגיש נכון\"; התרגול שנגזר ממנה הוא רשומה נפרדת. תאריכים בפורמט יום.חודש.שנה. גם בנושאים: אל תמחקי נושא, שמרי את שמו כלשונו, והוסיפי כל דירוג חדש עם התאריך והסולם שלו לרשימת הדירוגים, בלי למחוק דירוגים קודמים. בהחלטות: הוסיפי החלטה חדשה שנבדקה, עם תאריך, בלי למחוק קודמות.\n\nהחזירי רק JSON באובייקט אחד: {\"practices\": [אובייקטים עם השדות id (של רשומה קיימת, או ריק לחדשה), name, space, topic, essence, practice, perDay, duration, start, checkDate, notes, status (\"" + ACTIVE + "\" או \"" + DONE + "\")], \"topics\": [אובייקטים עם השדות id, name, scale, ratings (טקסט, למשל \"9.11.2026: 10 בסולם הסימפטום | 17.11.2026: 3\")], \"decisions\": \"טקסט, החלטה בכל שורה\"}.";
+    try {
+      const r = await sample(prompt, { modelTier: "default", cache: false });
+      const m = (r.text || "").match(/\{[\s\S]*\}/);
+      if (m) {
+        const obj = JSON.parse(m[0]);
+        const got = obj.practices;
+        if (Array.isArray(obj.topics)) {
+          const tById = new Map(topics.map(t => [t.id, t])); const tout = [];
+          for (const g of obj.topics) {
+            if (!g || !g.name) continue;
+            const id = (g.id && tById.has(g.id)) ? g.id : "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+            const old = tById.get(id) || {};
+            tout.push({ id, name: String(g.name).slice(0, 300), scale: String(g.scale || old.scale || "").slice(0, 300), ratings: String(g.ratings || old.ratings || "").slice(0, 1500) });
+            tById.delete(id);
+          }
+          for (const old of tById.values()) tout.push(old);
+          topics = tout;
+        }
+        if (typeof obj.decisions === "string" && obj.decisions.trim().length >= decisions.trim().length * 0.8) decisions = obj.decisions.trim();
+        if (Array.isArray(got)) {
+          const byId = new Map(practice.map(p => [p.id, p]));
+          const out = [];
+          for (const g of got) {
+            if (!g || typeof g !== "object" || !g.name) continue;
+            const item = {}; for (const [k] of PF) item[k] = String(g[k] || "").slice(0, 1500);
+            item.status = g.status === DONE ? DONE : ACTIVE;
+            item.id = (g.id && byId.has(g.id)) ? g.id : "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+            if (byId.has(item.id)) { const old = byId.get(item.id); for (const [k] of PF) if (!item[k] && old[k]) item[k] = old[k]; byId.delete(item.id); }
+            item.updated = Date.now(); out.push(item);
+          }
+          for (const old of byId.values()) out.push(old); // never drop a record the model left out
+          practice = out;
+        }
+        savePractice();
+      }
+    } catch (e) { console.warn("practice update failed", e && (e.code || e.message)); }
+    pracBusy = false;
+  }
+  function showPractice() {
+    const box = $("pracList"); box.textContent = "";
+    const list = practice.filter(p => p.status !== DONE);
+    if (!list.length) { const n = document.createElement("p"); n.className = "note"; n.style.border = "0"; n.textContent = "עדיין אין תרגולים שמורים."; box.appendChild(n); }
+    for (const p of list) box.appendChild(pracCard(p));
+    const tb = $("topicList"); tb.textContent = "";
+    for (const t of topics) tb.appendChild(topicCard(t));
+    $("decText").value = decisions;
+    $("pracDlg").showModal();
+  }
+  function pracCard(p) {
+    const c = document.createElement("div"); c.className = "pcard"; c.dataset.id = p.id || "";
+    for (const [k, l] of PF) {
+      const lab = document.createElement("label"); lab.textContent = l;
+      const long = k === "essence" || k === "practice" || k === "notes";
+      const f = document.createElement(long ? "textarea" : "input"); if (long) f.rows = 2; f.value = p[k] || ""; f.dataset.k = k;
+      lab.appendChild(f); c.appendChild(lab);
+    }
+    const lab = document.createElement("label"); lab.textContent = "סטטוס";
+    const sel = document.createElement("select"); sel.dataset.k = "status";
+    for (const o of [ACTIVE, DONE]) { const op = document.createElement("option"); op.value = op.textContent = o; if ((p.status || ACTIVE) === o) op.selected = true; sel.appendChild(op); }
+    lab.appendChild(sel); c.appendChild(lab);
+    const del = document.createElement("button"); del.type = "button"; del.className = "btn"; del.style.color = "#A33"; del.textContent = "מחיקת התרגול";
+    del.addEventListener("click", () => { c.dataset.deleted = "1"; c.style.display = "none"; });
+    c.appendChild(del);
+    return c;
+  }
+  function topicCard(t) {
+    const c = document.createElement("div"); c.className = "pcard tcard"; c.dataset.id = t.id || "";
+    for (const [k, l, long] of [["name", "נושא"], ["scale", "סולם"], ["ratings", "דירוגים לפי תאריכים", true]]) {
+      const lab = document.createElement("label"); lab.textContent = l;
+      const f = document.createElement(long ? "textarea" : "input"); if (long) f.rows = 2; f.value = t[k] || ""; f.dataset.k = k;
+      lab.appendChild(f); c.appendChild(lab);
+    }
+    const del = document.createElement("button"); del.type = "button"; del.className = "btn"; del.style.color = "#A33"; del.textContent = "מחיקת הנושא";
+    del.addEventListener("click", () => { c.dataset.deleted = "1"; c.style.display = "none"; });
+    c.appendChild(del); return c;
+  }
+  $("topicAdd").addEventListener("click", () => { const c = topicCard({}); $("topicList").appendChild(c); c.querySelector("input").focus(); });
+  $("pracAdd").addEventListener("click", () => { const c = pracCard({ status: ACTIVE }); $("pracList").appendChild(c); c.querySelector("input").focus(); });
+  $("pracSave").addEventListener("click", () => {
+    const shown = new Set();
+    const edited = [];
+    const tout = [];
+    for (const c of $("topicList").querySelectorAll(".tcard")) {
+      if (c.dataset.deleted) continue;
+      const t = { id: c.dataset.id || "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+      c.querySelectorAll("[data-k]").forEach(f => { t[f.dataset.k] = f.value.trim(); });
+      if (t.name) tout.push(t);
+    }
+    $("topicList").querySelectorAll(".tcard").forEach(c => { if (c.dataset.deleted && c.dataset.id) pracDeleted.add(c.dataset.id); });
+    $("pracList").querySelectorAll(".pcard").forEach(c => { if (c.dataset.deleted && c.dataset.id) pracDeleted.add(c.dataset.id); });
+    topics = tout; decisions = $("decText").value.trim();
+    for (const c of $("pracList").querySelectorAll(".pcard")) {
+      const id = c.dataset.id; if (id) shown.add(id);
+      if (c.dataset.deleted) continue;
+      const item = { id: id || "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), updated: Date.now() };
+      c.querySelectorAll("[data-k]").forEach(f => { item[f.dataset.k] = f.value.trim(); });
+      if (!item.name) continue;
+      edited.push(item);
+    }
+    practice = practice.filter(p => !shown.has(p.id)).concat(edited);
+    savePractice(); $("pracDlg").close(); flash("התרגולים נשמרו.");
+  });
+  let memBusy = false;
+  async function updateMemory(msgs) {
+    msgs = msgs || (conv && conv.messages) || [];
+    if (!sample || memBusy || msgs.length < 2) return; memBusy = true;
+    const recent = msgs.slice(-16).map(m => (m.r === "u" ? "האדם: " : "המלווה: ") + m.c).join("\n\n");
+    const prompt = "את מתחזקת סיכום זיכרון קצר עבור מלווה דיגיטלית של שיטת PIC, שתקרא אותו בתחילת כל מפגש עם אותו אדם.\n\nהסיכום הקיים:\n" + (memory.text || "(ריק)") +
+      "\n\nקטע אחרון מהשיחה (" + new Date().toLocaleDateString("he-IL") + "):\n" + recent +
+      "\n\nכתבי סיכום מעודכן בעברית, עד 4000 תווים, בנקודות קצרות. כללי רק דברים שהאדם אמר או שנעשו בפועל: שם ולשון פנייה (זכר/נקבה), הדרך שלו להתחבר (מבחן שרירים, תקשור, התמקדות) ואיך נראים אצלו כן ולא, רשימת הנושאים לפי סדר העדיפות, ולכל נושא הסולם שבחר (סולם הסימפטום או סולם חיובי) והדירוגים האחרונים עם התאריכים שלהם, טיפולים שנעשו ומה המצב שלהם (יש רק שני מצבים: בהטמעה, או הסתיים בהצלחה מלאה; לא \"פתוח\", לא \"נמשך\" ולא \"סיום לא נבדק\". טיפול של קבלת מידע, כמו תקשור, תובנה או הנחיה, שהמידע שלו התקבל, נרשם כהסתיים, ותרגול שנגזר ממנו נרשם כטיפול נפרד בהטמעה), ובשורה נפרדת שמתחילה ב\"טיפולים בהטמעה:\" רק טיפולים שיש בהם תרגול פעיל (מה מתרגלים, תאריך ההתחלה ועד מתי, והפרטים שכבר נבדקו: מהות, יעד, מספר ימים ופעמים ביום; בטיפול שנמשך כמה ימים, כמו כתיבה על תקופות בחיים, גם מה כבר נעשה ומה הסיכום של כל שלב), תרגול יומי שהתחייב אליו, ובשורה נפרדת שמתחילה ב\"הסכמות עם המלווה:\" כל דבר שהאדם ביקש מהמלווה לעשות מיוזמתה בהמשך או שסוכם איתה (למשל להזכיר לו תרגול ולשאול עליו בכל פעם שהוא כותב), רגישויות והעדפות שביקש, ואיפה עצרו. שמרי גם פרטים אישיים ודברים שהאדם סיפר על חייו, על האנשים הקרובים אליו ועל מה שעובר עליו, כדי שאפשר יהיה לזכור אותם כמו חברה. ניסוחים שהאדם בחר (מטרות, מהות, יעד, משפטים, מנטרות) נשמרים מילה במילה, בלי לקצר ובלי לנסח מחדש. אם שתי מטרות או שני ניסוחים אוחדו, שומרים את הניסוחים המקוריים לצד הניסוח המאוחד, עם תאריך האיחוד והאם נבדק במבחן שרירים. אל תשמיטי מהסיכום הקודם פרטים שעדיין נכונים. אל תוסיפי פרשנויות, אבחנות או השערות משלך. אם דבר ישן כבר לא נכון, עדכני אותו. החזירי רק את הסיכום עצמו, בלי הקדמה.";
+    updatePractice(msgs);
+    try { const r = await sample(prompt, { modelTier: "default", cache: false }); const t = (r.text || "").trim(); if (t) { memory = { text: t.slice(0, 6000), updated: Date.now() }; write(P("memory"), memory); } }
+    catch (e) { console.warn("memory update failed", e && e.code); }
+    memBusy = false;
+  }
+
+  // ---------- send ----------
+  const ERR_EN = {
+    not_granted: "To let the companion answer, this page needs permission to use Claude. Refresh and approve when asked.",
+    sampling_disabled: "Claude is not available on this account.",
+    rate_limited: "You have reached your Claude usage limit, or sent many messages in a row. Please try again a little later.",
+    session_expired: "Please sign in to Claude again and refresh the page.",
+    prompt_too_large: "This chat is too long. Start a new chat; the companion will remember the main points.",
+    refused: "The companion could not answer this message. Try wording it differently.",
+    empty_completion: "No answer came back. Please send again.",
+    upstream_error: "The connection dropped. Please send again."
+  };
+  const ERR = {
+    not_granted: "כדי שהמלווה תוכל לענות, צריך לאשר לדף להשתמש ב-Claude. רעננו את הדף ואשרו כשתופיע הבקשה.",
+    sampling_disabled: "Claude לא זמין בחשבון הזה.",
+    rate_limited: "הגעת למגבלת השימוש של Claude בחשבון שלך, או שנשלחו הרבה הודעות ברצף. נסו שוב בעוד זמן מה.",
+    session_expired: "צריך להתחבר שוב ל-Claude ואז לרענן את הדף.",
+    prompt_too_large: "השיחה ארוכה מדי. פתחו שיחה חדשה. המלווה תזכור את עיקרי המפגש.",
+    refused: "המלווה לא יכלה לענות על ההודעה הזו. נסו לנסח אחרת.",
+    empty_completion: "לא התקבלה תשובה. נסו לשלוח שוב.",
+    upstream_error: "החיבור נקטע. נסו לשלוח שוב."
+  };
+  function setStatus(t) { statusEl.textContent = t; }
+  function flash(t) { setStatus(t); setTimeout(() => { if (statusEl.textContent === t) setStatus(""); }, 4000); }
+  function setBusy(b) { busy = b; sendBtn.disabled = b || !sample; stopBtn.hidden = !b; sendBtn.hidden = b; menuBtn.disabled = b; $("newBtn").disabled = b; }
+
+  async function send(text) {
+    if (busy || !sample) return;
+    if (pendingCatchup) { const pc = pendingCatchup; pendingCatchup = null; updateMemory(pc); }
+    if (!conv.messages.length) { const heb = (text.match(/[\u05D0-\u05EA]/g) || []).length, lat = (text.match(/[A-Za-z]/g) || []).length; if (lat > 8 && heb === 0) setLang("en"); else if (heb > 3 && lat < heb) setLang("he"); }
+    conv.messages.push({ r: "u", c: text, ts: Date.now() });
+    if (conv.title === "שיחה חדשה" || conv.title === "New chat") conv.title = text.replace(/\s+/g, " ").slice(0, 40);
+    addMsg("user", text);
+    saveConv(); // keep the person's message even if the page reloads before the reply ends
+    try { localStorage.removeItem("pic_draft"); } catch (e) {}
+    const bubble = addMsg("assistant", T("חושבת...", "Thinking..."), "thinking");
+    setBusy(true); ctl = new AbortController();
+    const turns = buildInput();
+    const opts = { modelTier: "complex", cache: false, signal: ctl.signal, onText: ({ text }) => { bubble.classList.remove("thinking"); bubble.innerHTML = md(text); follow(bubble); } };
+    if (toolsOK) opts.tools = [searchTool, historyTool];
+    try {
+      const r = await sample(turns, opts);
+      bubble.classList.remove("thinking"); bubble.innerHTML = md(r.text); follow(bubble);
+      conv.messages.push({ r: "a", c: r.text, ts: Date.now() }); assistantCount++;
+      saveConv();
+      if (assistantCount === 1 || assistantCount % 2 === 0) updateMemory();
+    } catch (e) {
+      const code = e && e.code;
+      if (e && e.text) { bubble.classList.remove("thinking"); bubble.innerHTML = md(e.text); conv.messages.push({ r: "a", c: e.text, ts: Date.now() }); saveConv(); }
+      else bubble.remove();
+      if (code !== "cancelled") { const M = LANG === "en" ? ERR_EN : ERR; addMsg("assistant", M[code] || M.upstream_error, "err"); }
+    } finally { setBusy(false); if (!TOUCH) input.focus(); }
+  }
+
+  $("composer").addEventListener("submit", ev => { ev.preventDefault(); const t = input.value.trim(); if (!t) return; input.value = ""; autosize(); send(t); });
+  // Enter makes a new line; sending is by the send button (or Ctrl/Cmd+Enter on a computer)
+  input.addEventListener("keydown", ev => { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && !ev.isComposing) { ev.preventDefault(); $("composer").requestSubmit(); } });
+  const autosize = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight + 2, 180) + "px"; input.style.overflowY = input.scrollHeight > 180 ? "auto" : "hidden"; };
+  input.addEventListener("input", autosize);
+  // keep an unsent draft, so a page reload (e.g. after an update) does not lose it
+  input.addEventListener("input", () => { try { localStorage.setItem("pic_draft", input.value); } catch (e) {} });
+  try { const dr = localStorage.getItem("pic_draft"); if (dr && !input.value) { input.value = dr; setTimeout(autosize, 0); } } catch (e) {}
+  stopBtn.addEventListener("click", () => ctl && ctl.abort());
+  function setFocusUI() { $("focusBtn").setAttribute("aria-pressed", focusMode ? "true" : "false"); }
+  $("focusBtn").addEventListener("click", () => { focusMode = !focusMode; setFocusUI(); write(P("prefs"), { focus: focusMode, lang: LANG }); });
+  function setLang(l) { if (l === LANG) return; LANG = l; try { localStorage.setItem("pic_lang", LANG); } catch (e) {} applyLang(); write(P("prefs"), { focus: focusMode, lang: LANG }); if (conv && !conv.messages.length) renderConv(); else if (conv) { log.firstChild && (log.firstChild.innerHTML = md(GREETING)); } fillSel(); }
+  statusEl.addEventListener("click", () => statusEl.classList.toggle("open"));
+  $("dayNew").addEventListener("click", () => { $("dayTip").hidden = true; if (conv && conv.messages.length >= 2) updateMemory(); newConv(); });
+  $("dayNo").addEventListener("click", () => { $("dayTip").hidden = true; try { localStorage.setItem("pic_daytip", conv.id + "|" + new Date().toDateString()); } catch (e) {} });
+  $("newBtn").addEventListener("click", () => { if (conv && conv.messages.length >= 2) updateMemory(); newConv(); });
+  menuBtn.addEventListener("click", () => { fillSel(); $("menuDlg").showModal(); });
+  $("mClose").addEventListener("click", () => $("menuDlg").close());
+  $("mNew").addEventListener("click", () => { $("menuDlg").close(); $("newBtn").click(); });
+  $("mMem").addEventListener("click", () => { $("menuDlg").close(); showMemory(); });
+  $("mPrac").addEventListener("click", () => { $("menuDlg").close(); showPractice(); });
+  $("mDel").addEventListener("click", () => { $("menuDlg").close(); askDelete(); });
+  async function exportData() {
+    if (!db || !uid) { flash(T("אין נתונים שמורים לייצוא בתצוגה הזו.", "No saved data to export here.")); return; }
+    setStatus(T("מכינה את הקובץ...", "Preparing the file..."));
+    const out = { exportedAt: new Date().toISOString(), uid: uid, docs: {} };
+    try {
+      const names = ["index", "memory", "prefs", "practice"].concat(index.convs.map(c => "c_" + c.id));
+      for (const n of names) {
+        try { const sn = await db.doc(P(n)).get(); if (sn.exists) out.docs[n] = JSON.parse(JSON.stringify(sn.data())); } catch (e) { out.docs[n] = { error: String(e && e.code || e) }; }
+      }
+      const txt = JSON.stringify(out, null, 1);
+      $("expText").value = txt; setStatus(""); $("expDlg").showModal();
+      flash(T("מוכן: " + (names.length - 4) + " שיחות, זיכרון ורשומות התהליך.", "Ready."));
+    } catch (e) { setStatus(T("הייצוא נכשל. נסו שוב.", "Export failed. Try again.")); }
+  }
+  $("mExport").addEventListener("click", () => { $("menuDlg").close(); exportData(); });
+  $("expClose").addEventListener("click", () => $("expDlg").close());
+  $("expCopy").addEventListener("click", async () => {
+    const ta = $("expText"); let ok = false;
+    try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (e) {}
+    if (!ok) { try { ta.focus(); ta.select(); ok = document.execCommand("copy"); } catch (e) {} }
+    $("expCopy").textContent = ok ? "הועתק ✓" : "סמני את הטקסט והעתיקי ידנית";
+    setTimeout(() => { $("expCopy").textContent = "העתקה"; }, 4000);
+  });
+
+  $("mLang").addEventListener("click", () => { $("menuDlg").close(); setLang(LANG === "en" ? "he" : "en"); });
+  $("mRen").addEventListener("click", () => { $("menuDlg").close(); if (!conv) return; $("renInput").value = conv.title || ""; $("renDlg").showModal(); $("renInput").select(); });
+  $("renCancel").addEventListener("click", () => $("renDlg").close());
+  $("convTitle").addEventListener("click", () => { if (!conv) return; $("renInput").value = conv.title || ""; $("renDlg").showModal(); $("renInput").select(); });
+  function doRename() {
+    try {
+      const v = $("renInput").value.replace(/\s+/g, " ").trim().slice(0, 60);
+      $("renDlg").close();
+      if (!v || !conv) { flash(T("לא נכתב שם חדש.", "No new name was entered.")); return; }
+      conv.title = v; conv.tt = Date.now();
+      const meta = index.convs.find(c => c.id === conv.id);
+      fillSel();
+      if (meta) { meta.title = v; meta.tt = conv.tt; saveIndex().then(() => flash(T("שם השיחה נשמר.", "Chat name saved."))).catch(e => setStatus(T("שם השיחה לא נשמר: ", "Chat name not saved: ") + (e && (e.code || e.message)))); }
+      else flash(T("השם יישמר עם ההודעה הראשונה בשיחה.", "The name will be saved with the first message."));
+    } catch (e) { setStatus(T("שינוי השם נכשל: ", "Renaming failed: ") + (e && e.message)); }
+  }
+  $("renOk").addEventListener("click", doRename);
+  $("renInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); doRename(); } });
+  function showMemory() { $("memText").textContent = memory.text || T("עדיין אין זיכרון שמור. הוא נוצר אחרי כמה הודעות בשיחה.", "No saved memory yet. It is created after a few messages."); $("memDlg").showModal(); }
+  $("memClose").addEventListener("click", () => $("memDlg").close());
+  function askDelete() {
+    if (!conv) return;
+    $("delText").textContent = T("למחוק את השיחה: ", "Delete the chat: ") + "\u201C" + (conv.title || T("שיחה", "Chat")) + "\u201D?";
+    $("delDlg").showModal();
+  }
+  $("delCancel").addEventListener("click", () => $("delDlg").close());
+  $("delOk").addEventListener("click", async () => {
+    $("delDlg").close();
+    const id = conv.id;
+    index.convs = index.convs.filter(c => c.id !== id); index.deleted = (index.deleted || []).concat(id);
+    if (db && uid) {
+      try { await (chains[P("c_" + id)] || Promise.resolve()); await db.doc(P("c_" + id)).delete(); } catch (e) { console.warn("delete failed", e && e.code); }
+      await saveIndex();
+    }
+    const next = index.convs.slice().sort((a, b) => b.updated - a.updated)[0];
+    if (next) await loadConv(next.id); else newConv();
+  });
+  $("memClear").addEventListener("click", () => { memory = { text: "", updated: Date.now() }; write(P("memory"), memory); $("memText").textContent = T("הזיכרון נמחק.", "Memory deleted."); });
+  window.addEventListener("pagehide", () => { if (conv && conv.messages.length >= 4 && assistantCount % 2 !== 0) updateMemory(); });
+
+  // ---------- start ----------
+  async function start() {
+    // Start with a visible working state even before capabilities answer.
+    conv = { id: "pending", title: "שיחה חדשה", messages: [] }; renderConv();
+    try { K = await (await fetch("knowledge.json")).json(); buildIndex(); }
+    catch (e) { setStatus("לא הצלחתי לטעון את חומרי השיטה. רעננו את הדף."); return; }
+    const C = window.claude;
+    if (!C || !C.use) { setStatus("הדף צריך להיפתח מתוך Claude כדי שהמלווה תוכל לענות."); return; }
+    const [s, d, u] = await Promise.all([C.use("sample"), C.use("db"), C.use("user")]);
+    sample = s; db = d;
+    if (!sample) { setStatus("המלווה לא זמינה בתצוגה הזו. פתחו את הדף ב-Claude, כשאתם מחוברים לחשבון."); return; }
+    try { const lim = await sample.limits(); toolsOK = !!(lim && lim.tools); } catch (e) { toolsOK = false; }
+    try { uid = u ? await u.id() : null; } catch (e) { uid = null; }
+    if (db && uid) {
+      try {
+        const [si, sm, sp, spr] = await Promise.all([db.doc(P("index")).get(), db.doc(P("memory")).get(), db.doc(P("prefs")).get(), db.doc(P("practice")).get()]);
+        if (spr.exists) { const pd = JSON.parse(JSON.stringify(spr.data())); practice = pd.items || []; topics = pd.topics || []; decisions = pd.decisions || ""; }
+        if (sp.exists) { focusMode = !!sp.data().focus; setFocusUI(); const pl = sp.data().lang; if ((pl === "en" || pl === "he") && pl !== LANG) { LANG = pl; applyLang(); } }
+        if (si.exists) index = { convs: JSON.parse(JSON.stringify(si.data().convs || [])), deleted: (si.data().deleted || []).slice() };
+        if (sm.exists) memory = { text: sm.data().text || "", updated: sm.data().updated || 0 };
+      } catch (e) { console.warn(e); }
+      let canWrite = null;
+      try { canWrite = u && u.can ? await u.can("data.write") : null; } catch (e) { canWrite = null; }
+      if (canWrite === false) warnNoSave();
+      else setStatus("");
+    } else {
+      setStatus("השיחה לא תישמר בתצוגה הזו. אם קיבלתם הזמנה, בקשו הרשאת Editor כדי שהשיחות והזיכרון יישמרו.");
+    }
+    const last = index.convs.slice().sort((a, b) => b.updated - a.updated)[0];
+    // journal: each day opens on its own page; a page already written today reopens
+    if (last && new Date(last.updated).toDateString() === new Date().toDateString()) await loadConv(last.id);
+    else { newConv(); conv.title = new Date().toLocaleDateString("he-IL", { day: "numeric", month: "numeric" }); fillSel(); }
+    loadHistory();
+    if (last && last.updated > (memory.updated || 0) + 60000 && db && uid) {
+      try { const sn = await db.doc(P("c_" + last.id)).get(); if (sn.exists) pendingCatchup = (sn.data().messages || []).slice(); } catch (e) {}
+    }
+    setBusy(false);
+  }
+  start();
+})();
+</script>
+</body>
+</html>

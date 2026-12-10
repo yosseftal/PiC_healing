@@ -13,3 +13,6 @@ coverage/
 !.env.example
 שלד_טיפול_או_קורס.txt
 stam.md
+# PIC Companion knowledge is delivered only through the private Supabase Storage bucket.
+**/knowledge.json
+!docs/companion-reference/knowledge.json

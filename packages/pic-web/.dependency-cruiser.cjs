@@ -1,6 +1,12 @@
 module.exports = {
   forbidden: [
     {
+      name: "browser-source-never-imports-companion-server",
+      severity: "error",
+      from: { path: "^src/", pathNot: ["^src/companion/server/", "\\.test\\.tsx?$"] },
+      to: { path: "^src/companion/server/" },
+    },
+    {
       name: "locale-has-no-engine-or-adapter-dependency",
       severity: "error",
       from: { path: "^src/i18n/", pathNot: ["\\.test\\.tsx?$"] },
