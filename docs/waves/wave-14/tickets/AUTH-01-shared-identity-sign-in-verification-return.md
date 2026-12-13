@@ -2,7 +2,7 @@
 
 **Ticket ID:** AUTH-01
 **Wave:** 14
-**Status:** in-progress (implementation complete; full-suite gate pending)
+**Status:** done
 **Specification:** [Wave 14 specification](../specs/unified-auth-companion-access-ux.md)
 
 **What to build:** A visitor can authenticate from either Main App or Companion using one shared Auth Control. The
@@ -16,23 +16,23 @@ began.
 
 ## Acceptance criteria
 
-- [ ] Both `/` and `/#companion` show the shared Auth Control inside the view's existing header, without covering content.
-- [ ] While signed out, the control exposes an accessible **התחברות / הרשמה** trigger.
-- [ ] While identity is verified, the control displays the verified Auth email and an accessible **התנתקות** action.
-- [ ] The auth dialog provides working email/password sign-in and Name/Email/Password registration with localized,
+- [x] Both `/` and `/#companion` show the shared Auth Control inside the view's existing header, without covering content.
+- [x] While signed out, the control exposes an accessible **התחברות / הרשמה** trigger.
+- [x] While identity is verified, the control displays the verified Auth email and an accessible **התנתקות** action.
+- [x] The auth dialog provides working email/password sign-in and Name/Email/Password registration with localized,
       accessible validation and provider-safe feedback.
-- [ ] Ordinary sign-in and registration do not require a pending Guest Finish and do not promote or reset Guest work.
-- [ ] Opening or closing the auth dialog preserves the current route and restores focus to its trigger.
-- [ ] Registration passes a same-origin `emailRedirectTo` based on `window.location.origin`, with a non-secret
+- [x] Ordinary sign-in and registration do not require a pending Guest Finish and do not promote or reset Guest work.
+- [x] Opening or closing the auth dialog preserves the current route and restores focus to its trigger.
+- [x] Registration passes a same-origin `emailRedirectTo` based on `window.location.origin`, with a non-secret
       `main` or `companion` return intent; it does not hard-code localhost.
-- [ ] The app waits for Supabase callback detection and verified identity before restoring `/` or `/#companion`; it
+- [x] The app waits for Supabase callback detection and verified identity before restoring `/` or `/#companion`; it
       removes callback parameters from the visible URL after restoration.
-- [ ] Unconfirmed registration keeps the existing verification-pending/resend experience. Expired confirmation returns
+- [x] Unconfirmed registration keeps the existing verification-pending/resend experience. Expired confirmation returns
       localized recovery feedback without displaying raw provider messages.
-- [ ] The same identity and Auth Control remain active when navigation changes between the Main App and Companion
+- [x] The same identity and Auth Control remain active when navigation changes between the Main App and Companion
   routes.
-- [ ] Same-owner token refresh retains Companion in-memory state while Auth is reverified.
-- [ ] Mounted App/Auth tests cover both routes, sign-in/register, callback restoration, delayed verification, pending
+- [x] Same-owner token refresh retains Companion in-memory state while Auth is reverified.
+- [x] Mounted App/Auth tests cover both routes, sign-in/register, callback restoration, delayed verification, pending
       verification, and expired confirmation; package typecheck passes.
 
 ## Scope and boundaries
@@ -100,10 +100,10 @@ and URL cleanup. Keep direct lifecycle tests for races that cannot be observed r
 
 ### Deviations and Remaining Gate
 
-- The requested unfiltered `vitest run packages/pic-web/src` was executed and did not pass. It reported 56 passing
-  files and 6 failing files/tests: five Supabase remote setup/network failures (including missing
-  `PIC_REGISTRATION_TEST_EMAIL`) and one Auth route test timeout at the default 5-second limit under the full parallel
-  run. The Auth and app-shell focused suite passes, and the documented local-only suite passes. No remote credentials
-  or connectivity were available to resolve those five remote failures.
-- The implementation and ticket remain `in-progress` until the unfiltered package gate is green. No AUTH-02 or AUTH-03
-  implementation was started.
+- Tests that previously depended on live Supabase credentials or network were replaced with deterministic local Auth,
+  repository, and seed fixtures; the remote integration suite remains documented separately.
+- The Auth route continuity test has an explicit parallel-run timeout. The full unfiltered command
+  `node node_modules/vitest/vitest.mjs run packages/pic-web/src` passes: 63 files, 596 tests. The package TypeScript
+  check `npx tsc --noEmit -p packages/pic-web/tsconfig.json` passes.
+- AUTH-01 implementation and its test gate are complete. AUTH-02 is tracked as a separate authorized ticket; AUTH-03
+  remains out of scope.

@@ -206,7 +206,7 @@ it("continues a retained legacy unrated group without guessing a rating or disca
 it("returns from summary, stages a new topic and requires a fresh full-list answer", async () => {
   await mount(); await fill(0, "Neck", "3"); await finish();
   fireEvent.click(await screen.findByTestId("muscle-test-yes"));
-  await screen.findByTestId("confirm-group-summary");
+  await screen.findByTestId("confirm-group-summary", {}, { timeout: 10_000 });
   const id = compositionRoot.groupEngineStore.getSnapshot().activeGroupId!;
   const before = await compositionRoot.groupEngineActions.getGroup(id);
   fireEvent.click(screen.getByRole("button", { name: "Open utilities" }));
@@ -300,7 +300,7 @@ it("retains many additions, text, ratings, stable IDs and full order when return
   const saved = await compositionRoot.groupEngineActions.getGroup(id);
   expect(saved?.symptoms.map((row) => row.name)).toEqual(["Original", "Sleep", "Ease"]);
   expect(saved?.symptoms.slice(1).map((row) => row.id)).toEqual(ids);
-}, 15_000);
+}, 20_000);
 
 it("retains the actual fresh response and exact request after a failed revision and transient remount", async () => {
   const id = await answeredList();

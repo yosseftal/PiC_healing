@@ -2,7 +2,8 @@
 
 This repo's `pic-adapter-supabase` suite runs against the Event Manager's **real remote Supabase
 project**, not a local `supabase start` instance. That substitution is orchestrator-approved (see
-`docs/waves/wave-6/handoffs/wave-6-handoff.md` and Wave 6.5 tickets 01/05).
+`docs/waves/wave-6/handoffs/wave-6-handoff.md` and Wave 6.5 tickets 01/05). The `packages/pic-web` suite
+uses deterministic Auth and repository fixtures and does not require remote credentials or network access.
 
 ## Why remote?
 
@@ -31,7 +32,20 @@ npx vitest run packages/pic-adapter-supabase
 TLS certificate verification must remain enabled. Resolve connectivity or trust configuration
 before verification; test code and command invocations must not disable certificate verification.
 Remote suites fail clearly when credentials are absent instead of registering skipped tests.
-The root `npm test` command includes remote adapter and web integration tests.
+The root `npm test` command includes remote adapter tests. Web composition and UI tests use offline fixtures;
+they do not create remote users or rows.
+
+## Web Auth and composition tests
+
+Run the complete web suite without `.env.local` or `PIC_REGISTRATION_TEST_EMAIL`:
+
+```bash
+node node_modules/vitest/vitest.mjs run packages/pic-web/src
+```
+
+Mounted web journeys mock Supabase Auth and use in-memory `RepositoryPort` fixtures. They assert requests against the
+fixture boundary and fail if an unexpected network call is attempted. Real RLS/PostgREST behavior remains covered by the
+adapter's explicitly remote contract suite; do not recreate remote users inside the web UI test suite.
 
 ## Manual-apply migration checkpoint
 

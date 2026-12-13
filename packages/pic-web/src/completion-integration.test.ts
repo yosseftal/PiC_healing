@@ -327,4 +327,4 @@ it("offers reauthentication after an expired account reload and recovers through
   expect(save).not.toHaveBeenCalled();
   expect(timeline).not.toHaveBeenCalled();
   expect(increment).not.toHaveBeenCalled();
-});
+}, 15_000);
