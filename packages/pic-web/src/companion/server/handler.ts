@@ -1,13 +1,13 @@
 import { MAX_USER_MESSAGE_CHARS, type CompanionErrorCode, type CompanionRequest,
-  type CompanionResponse, type CompanionSendComplete } from "../protocol";
-import { createAnthropicProvider } from "./anthropic-provider";
-import { loadKnowledgeIndex, type KnowledgeIndex } from "./knowledge";
-import { ModelProviderError, type ModelProvider, type ModelRequest, type ModelTurn } from "./model-provider";
+  type CompanionResponse, type CompanionSendComplete } from "../protocol.js";
+import { createAnthropicProvider } from "./anthropic-provider.js";
+import { loadKnowledgeIndex, type KnowledgeIndex } from "./knowledge.js";
+import { ModelProviderError, type ModelProvider, type ModelRequest, type ModelTurn } from "./model-provider.js";
 import { buildPrompt, GET_TREATMENT_TOOL, SEARCH_HISTORY_TOOL, withTransientFocusReminder,
-  type HistoryMessage } from "./prompt";
-import { boundHistoryExcerpts, EMPTY_MEMORY, parseMemoryPatch, parseStoredMemory, type HistoryExcerpt } from "./memory";
-import type { CompanionMemoryData } from "../protocol";
-import { createSupabaseRest, SupabaseRestError, type SupabaseRest } from "./supabase-rest";
+  type HistoryMessage } from "./prompt.js";
+import { boundHistoryExcerpts, EMPTY_MEMORY, parseMemoryPatch, parseStoredMemory, type HistoryExcerpt } from "./memory.js";
+import type { CompanionMemoryData } from "../protocol.js";
+import { createSupabaseRest, SupabaseRestError, type SupabaseRest } from "./supabase-rest.js";
 
 export interface CompanionEnv {
   [key: string]: string | undefined;

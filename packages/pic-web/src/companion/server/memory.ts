@@ -1,4 +1,4 @@
-import type { CompanionMemoryCollection, CompanionMemoryData, CompanionMemoryEntry } from "../protocol";
+import type { CompanionMemoryCollection, CompanionMemoryData, CompanionMemoryEntry } from "../protocol.js";
 
 export const MEMORY_COLLECTIONS: CompanionMemoryCollection[] = [
   "decisions", "preferences", "dated_ratings", "agreements", "practices", "journal",

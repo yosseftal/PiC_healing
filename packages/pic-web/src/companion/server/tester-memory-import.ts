@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { CompanionMemoryCollection, CompanionMemoryData, CompanionMemoryEntry } from "../protocol";
+import type { CompanionMemoryCollection, CompanionMemoryData, CompanionMemoryEntry } from "../protocol.js";
 
 const MEMORY_COLLECTIONS: CompanionMemoryCollection[] = [
   "decisions", "preferences", "dated_ratings", "agreements", "practices", "journal",

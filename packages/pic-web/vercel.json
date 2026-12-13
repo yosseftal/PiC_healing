@@ -3,6 +3,12 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/companion.ts": {
+      "includeFiles": "src/companion/server/**",
+      "maxDuration": 60
+    }
+  },
   "routes": [
     { "src": "/", "dest": "/index.html" },
     { "src": "^/api/companion$", "dest": "/api/companion" },

@@ -9,7 +9,7 @@ import {
   type ModelResult,
   type ModelTurn,
   type ToolCall,
-} from "./model-provider";
+} from "./model-provider.js";
 
 export interface AnthropicConfig {
   apiKey: string;

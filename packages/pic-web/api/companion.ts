@@ -1,4 +1,4 @@
-import { handleCompanionRequest, type CompanionEnv } from "../src/companion/server/handler";
+import { handleCompanionRequest, type CompanionEnv } from "../src/companion/server/handler.js";
 
 export const maxDuration = 60;
 

@@ -1,7 +1,7 @@
-import { COMPANION_GREETING } from "../protocol";
-import type { CompanionMemoryCollection, CompanionMemoryData } from "../protocol";
-import { type KnowledgeIndex } from "./knowledge";
-import type { ModelTurn, SystemPart, ToolDefinition } from "./model-provider";
+import { COMPANION_GREETING } from "../protocol.js";
+import type { CompanionMemoryCollection, CompanionMemoryData } from "../protocol.js";
+import { type KnowledgeIndex } from "./knowledge.js";
+import type { ModelTurn, SystemPart, ToolDefinition } from "./model-provider.js";
 
 export const GET_TREATMENT_TOOL: ToolDefinition = {
   name: "get_treatment",
