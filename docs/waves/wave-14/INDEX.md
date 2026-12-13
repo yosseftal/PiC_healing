@@ -4,8 +4,8 @@
 
 ## Status
 
-AUTH-01 implementation and the unfiltered test gate are complete. AUTH-02 implementation is complete and ready for
-ticket-scoped commits. AUTH-03 remains blocked and is not authorized for implementation.
+AUTH-01, AUTH-02, and AUTH-03 are complete. All three ticket gates pass; see the final
+[Wave 14 handoff](handoffs/wave-14-final-handoff.md).
 The approved ticket DAG and current statuses are in the [ticket index](tickets/INDEX.md).
 
 ## Specification
@@ -22,5 +22,5 @@ The approved ticket DAG and current statuses are in the [ticket index](tickets/I
 
 ## Handoff
 
-The final implementation handoff will record verification, review, ticket resolutions, commits, and any external
-verification requirements after the authorized scope is complete.
+The [final implementation handoff](handoffs/wave-14-final-handoff.md) records verification, review, ticket resolutions,
+commits, and remaining external verification requirements.

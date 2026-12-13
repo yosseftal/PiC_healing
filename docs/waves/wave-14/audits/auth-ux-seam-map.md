@@ -1,7 +1,7 @@
 # Wave 14 auth UX seam map
 
 **Baseline:** current `main` at task start.
-**Authority:** user-approved AUTH-01/02/03 breakdown; AUTH-02 implementation is now authorized.
+**Authority:** user-approved AUTH-01/02/03 breakdown; AUTH-01, AUTH-02 and AUTH-03 implementation is authorized.
 
 ## Seam map
 
@@ -48,11 +48,12 @@
 - **Existing boundary:** Mounted App with a controlled composition Auth client.
 - **AUTH-01 ownership:** Cross-route sign-in, registration, and callback journey.
 - **AUTH-02 ownership:** Mounted sign-out/expiry/account-switch flows and late callback suppression.
+- **AUTH-03 ownership:** Mounted denial, sign-out, switch-account prompt, loading, and retry journeys.
 - **Risk:** Must fix; prove the route stays and prior identity data cannot return after suspension.
 
 ## Ticket dependency graph
 
-AUTH-01 blocks AUTH-02 and AUTH-03; AUTH-02 also blocks AUTH-03. AUTH-02 is authorized after AUTH-01 commit `c4c628b`.
+AUTH-01 blocks AUTH-02 and AUTH-03; AUTH-02 also blocks AUTH-03. AUTH-01 and AUTH-02 are complete; AUTH-03 is active.
 
 ## Invariants and limits
 
@@ -61,4 +62,5 @@ AUTH-01 blocks AUTH-02 and AUTH-03; AUTH-02 also blocks AUTH-03. AUTH-02 is auth
 - Preserve Companion state across same-owner token refresh; clear it when Auth is revoked, expires, or changes owner.
 - Keep React, UI, interaction, style and test changes in `packages/pic-web`.
 - No engine, adapter, schema, migration, seed, dependency or lockfile change.
-- AUTH-02 is active. AUTH-03 remains outside the current implementation authorization.
+- AUTH-03 uses only the server's `not_allowed` response as its denial signal; browser code contains no allowlist values or
+  admission decision.

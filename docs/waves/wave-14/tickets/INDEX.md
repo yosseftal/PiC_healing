@@ -13,8 +13,8 @@ flowchart LR
 ```
 
 - **AUTH-01:** done; implementation and unfiltered suite gate are complete.
-- **AUTH-02:** done; implementation and package gates are complete, pending ticket-scoped commits.
-- **AUTH-03:** blocked by AUTH-01 and AUTH-02; no implementation authorization in the current task.
+- **AUTH-02:** done; implementation and package gates are complete and pushed.
+- **AUTH-03:** done; implementation and Wave 14 gates are complete; see the [final handoff](../handoffs/wave-14-final-handoff.md).
 
 ### Tickets
 
@@ -25,5 +25,4 @@ flowchart LR
 - [AUTH-03 — Closed-Staging Denial & Empathetic Access UX](AUTH-03-closed-staging-denial-access-ux.md)
   **Blocked by:** AUTH-01 and AUTH-02. **Blocking:** None.
 
-AUTH-02 is the only ticket authorized for implementation in this run. Do not start AUTH-03 without a later
-instruction.
+All Wave 14 tickets are complete. AUTH-03 closes the approved ticket DAG.

@@ -20,12 +20,14 @@ beforeEach(() => {
   resetGuestFlowFactsForTest();
   localStorage.clear();
   sessionStorage.clear();
+  window.location.hash = "";
 });
 afterEach(() => {
   cleanup();
   resetGuestFlowFactsForTest();
   localStorage.clear();
   sessionStorage.clear();
+  window.location.hash = "";
 });
 
 describe("pic-web app shell", () => {
@@ -45,6 +47,15 @@ describe("pic-web app shell", () => {
     render(<App />);
 
     expect(await screen.findByTestId("welcome-screen")).toBeTruthy();
+  });
+
+  it("keeps the Companion hash and shared sign-in entry point for a signed-out visitor", async () => {
+    window.location.hash = "#companion";
+    render(<App />);
+
+    expect(await screen.findByText(/כדי להמשיך, התחברי לחשבון PIC/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "התחברות / הרשמה" })).toBeTruthy();
+    expect(window.location.hash).toBe("#companion");
   });
 
   const singletonTitle =

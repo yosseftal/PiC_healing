@@ -1,9 +1,10 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { authFeedback, type AuthFeedback } from "./auth-feedback";
 import { type AuthReturnTarget } from "./auth-callback";
 import { useAuthActions, useAuthIdentity } from "./session-engine-context";
 import { useLocale } from "./i18n/locale-provider";
+import { useAuthPromptRegistrar } from "./auth-prompt-context";
 import { UTILITY_CONTROL } from "./control-affordance";
 import "./auth-control.css";
 
@@ -19,6 +20,7 @@ export function AuthControl({
   const { message, locale, direction } = useLocale();
   const identity = useAuthIdentity();
   const actions = useAuthActions();
+  const registerAuthPrompt = useAuthPromptRegistrar();
   const id = useId();
   const [open, setOpen] = useState(callbackFeedback !== null);
   const [mode, setMode] = useState<AuthMode>("login");
@@ -30,6 +32,17 @@ export function AuthControl({
   const [busy, setBusy] = useState(false);
   const [validation, setValidation] = useState(false);
   const busyRef = useRef(false);
+
+  useEffect(() => registerAuthPrompt(() => {
+    setMode("login");
+    setName("");
+    setEmail("");
+    setPassword("");
+    setFeedback(null);
+    setVerificationPending(false);
+    setValidation(false);
+    setOpen(true);
+  }), [registerAuthPrompt]);
 
   if (identity.status === "checking") {
     return <span className="pic-auth-control-status" role="status">{message("auth.checking").text}</span>;

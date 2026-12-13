@@ -11,10 +11,11 @@ import { SessionEngineProvider } from "./session-engine-context";
 import { TreatmentContentProvider } from "./treatment-content-context";
 import { LocaleProvider } from "./i18n/locale-provider";
 import { EducationPresentationProvider } from "./education-presentation-context";
+import { AuthPromptProvider } from "./auth-prompt-context";
 
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
-    <LocaleProvider>
+    <AuthPromptProvider><LocaleProvider>
       <EducationPresentationProvider>
         <InquiryUtilitiesProvider>
           <SessionEngineProvider>
@@ -28,6 +29,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
           </SessionEngineProvider>
         </InquiryUtilitiesProvider>
       </EducationPresentationProvider>
-    </LocaleProvider>
+    </LocaleProvider></AuthPromptProvider>
   );
 }

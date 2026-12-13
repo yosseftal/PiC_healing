@@ -28,7 +28,7 @@ Its final handoff explicitly records pending manual QA and the approved practica
 | [11][W11] | [Document][S11] | [Suite][T11] | [Document][A11] | [Document][H11] |
 | [12][W12] | [Document][S12] | [Suite][T12] | [Document][A12] | [Document][H12] |
 | [13][W13] | [Document][S13] | [Suite][T13] | [Document][A13] | [Final handoff][H13] |
-| [14][W14] | [Document][S14] | [Suite][T14] | [Document][A14] | — |
+| [14][W14] | [Document][S14] | [Suite][T14] | [Document][A14] | [Final handoff][H14] |
 
 [W0]: wave-0/INDEX.md
 [W1]: wave-1/INDEX.md
@@ -87,6 +87,7 @@ Its final handoff explicitly records pending manual QA and the approved practica
 [S14]: wave-14/specs/unified-auth-companion-access-ux.md
 [T14]: wave-14/tickets/INDEX.md
 [A14]: wave-14/audits/auth-ux-seam-map.md
+[H14]: wave-14/handoffs/wave-14-final-handoff.md
 
 Artifact shortcuts open the primary record or ticket suite. Open a wave number for every preserved version,
 additional audit and handoff. A dash means no standalone artifact was found; shared specifications remain linked

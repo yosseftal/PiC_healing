@@ -4,7 +4,8 @@ import { COMPANION_GREETING, type CompanionConversation, type CompanionMemoryCol
 import { CompanionClientError, createCompanionClient } from "./client";
 import { InlineLearningContent } from "./InlineLearningContent";
 import { compositionRoot } from "../composition-root";
-import { useAuthIdentity } from "../session-engine-context";
+import { useAuthActions, useAuthIdentity } from "../session-engine-context";
+import { useAuthPromptRequest } from "../auth-prompt-context";
 import "./companion.css";
 
 const MEMORY_LABELS: Record<CompanionMemoryCollection, string> = {
@@ -55,6 +56,8 @@ const emptyMemory: CompanionMemoryData = {
 
 export function CompanionScreen({ authControl }: { authControl?: ReactNode } = {}) {
   const identity = useAuthIdentity();
+  const authActions = useAuthActions();
+  const requestAuthPrompt = useAuthPromptRequest();
   const supabase = compositionRoot.companionAccess.getClient();
   const companion = useMemo(() => supabase === null ? null : createCompanionClient(supabase), [supabase]);
   const scopeGeneration = identity.scopeGeneration;
@@ -78,6 +81,11 @@ export function CompanionScreen({ authControl }: { authControl?: ReactNode } = {
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [memory, setMemory] = useState<CompanionMemoryData>(emptyMemory);
   const [memoryBusy, setMemoryBusy] = useState(false);
+  const [accessState, setAccessState] = useState<"checking" | "allowed" | "denied" | "error" | "signed-out">(
+    "checking",
+  );
+  const [identityActionBusy, setIdentityActionBusy] = useState(false);
+  const [identityActionError, setIdentityActionError] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     if (previousScope.current === scopeGeneration) return;
@@ -85,7 +93,9 @@ export function CompanionScreen({ authControl }: { authControl?: ReactNode } = {
     requestController.current = new AbortController();
     previousScope.current = scopeGeneration;
     setLoading(identity.status === "verified");
+    setAccessState(identity.status === "verified" ? "checking" : "signed-out");
     setError(null);
+    setIdentityActionError(null);
     setConversations([]);
     setConversationId(null);
     setMessages([]);
@@ -102,18 +112,62 @@ export function CompanionScreen({ authControl }: { authControl?: ReactNode } = {
   useEffect(() => () => requestController.current.abort(), []);
 
   const refreshConversations = useCallback(async () => {
-    if (companion === null || identity.status !== "verified") return;
+    if (identity.status !== "verified") return;
+    if (companion === null) {
+      setLoading(false);
+      setAccessState("error");
+      setError("לא ניתן לבדוק את הגישה כרגע. אפשר לנסות שוב.");
+      return;
+    }
     const signal = requestController.current.signal;
     setLoading(true);
+    setAccessState("checking");
+    setError(null);
     try {
       await companion.checkAccess(signal);
       if (!currentRequest()) return;
+      setAccessState("allowed");
       setConversations(await companion.listConversations(signal));
       if (currentRequest()) setError(null);
     } catch (reason) {
-      if (currentRequest()) setError(reason instanceof Error ? reason.message : "לא ניתן לפתוח את המלווה כרגע.");
+      if (currentRequest()) {
+        if (reason instanceof CompanionClientError && reason.code === "not_allowed") {
+          setAccessState("denied");
+          setConversations([]);
+          setConversationId(null);
+          setMessages([]);
+          setDraft("");
+          setRequestId(null);
+          setRequestDraft("");
+          setStreamingReply("");
+          setSending(false);
+          setMemoryOpen(false);
+          setMemory(emptyMemory);
+          setMemoryBusy(false);
+          setError(null);
+        } else {
+          setAccessState("error");
+          setError("לא ניתן לבדוק את הגישה כרגע. אפשר לנסות שוב.");
+        }
+      }
     } finally { if (currentRequest()) setLoading(false); }
   }, [companion, identity.status, scopeGeneration]);
+
+  async function handleIdentityAction(switchAccount: boolean) {
+    if (identityActionBusy) return;
+    setIdentityActionBusy(true);
+    setIdentityActionError(null);
+    try {
+      await authActions.signOut();
+      if (switchAccount && !requestAuthPrompt()) {
+        setIdentityActionError("לא ניתן לפתוח את מסך ההתחברות כרגע. אפשר לנסות שוב.");
+      }
+    } catch {
+      setIdentityActionError("לא הצלחנו לנתק את החשבון כרגע. אפשר לנסות שוב.");
+    } finally {
+      setIdentityActionBusy(false);
+    }
+  }
 
   useEffect(() => { void refreshConversations(); }, [refreshConversations]);
   useEffect(() => {
@@ -233,13 +287,44 @@ export function CompanionScreen({ authControl }: { authControl?: ReactNode } = {
       <div className="companion-header-actions">
         {authControl}
         <button type="button" onClick={() => { window.location.hash = ""; }}>חזרה ל-PIC</button>
-        <button type="button" onClick={() => {
+        {accessState === "allowed" && <><button type="button" onClick={() => {
           setMemoryOpen((open) => !open);
           if (!memoryOpen) void loadMemory();
         }} disabled={identity.status !== "verified"}>מה המלווה זוכרת</button>
-        <button type="button" onClick={startNew}>שיחה חדשה</button></div>
+        <button type="button" onClick={startNew}>שיחה חדשה</button></>}</div>
     </header>
-    <div className="companion-layout">
+    {identity.status === "checking" ? <section className="companion-access-state" role="status" aria-live="polite">
+      בודקת את מצב ההתחברות…
+    </section> : null}
+    {identity.status === "verified" && accessState === "checking" ? <section className="companion-access-state"
+      role="status" aria-live="polite">בודקת גישה למלווה…</section> : null}
+    {accessState === "denied" && identity.status === "verified" ? <section className="companion-denial"
+      role="region" aria-labelledby="companion-denial-title">
+      <h2 id="companion-denial-title">הגישה למלווה</h2>
+      <p>תודה שהתעניינת במלווה של PIC. המערכת נמצאת כעת בשלבי פיתוח פעילים.</p>
+      <p>בשלב הזה הגישה למלווה מוגבלת לנסייניות מורשות בלבד.</p>
+      <p>כדי לבקש הרשאת נסיינית, פני לסיגל.</p>
+      {identityActionError && <p role="alert" className="companion-error">{identityActionError}</p>}
+      <div className="companion-denial-actions">
+        <button type="button" disabled={identityActionBusy} onClick={() => void handleIdentityAction(false)}>
+          התנתקות
+        </button>
+        <button type="button" className="secondary" disabled={identityActionBusy}
+          onClick={() => void handleIdentityAction(true)}>החלפת חשבון</button>
+      </div>
+    </section> : null}
+    {accessState === "error" && identity.status === "verified" ? <section className="companion-access-state"
+      aria-labelledby="companion-access-error" aria-live="polite">
+      <h2 id="companion-access-error">המלווה אינה זמינה כרגע</h2>
+      <p role="alert">{error ?? "לא ניתן לבדוק את הגישה כרגע. אפשר לנסות שוב."}</p>
+      <button type="button" onClick={() => void refreshConversations()} disabled={loading}>ניסיון נוסף</button>
+    </section> : null}
+    {identity.status !== "verified" && identity.status !== "checking" ? <section className="companion-access-state"
+      aria-live="polite">
+      <p role="status">כדי להמשיך, התחברי לחשבון PIC דרך הכפתור שבכותרת.</p>
+      {identityActionError && <p role="alert">{identityActionError}</p>}
+    </section> : null}
+    {accessState === "allowed" && identity.status === "verified" && <div className="companion-layout">
       <aside className="companion-history" aria-label="השיחות שלי">
         <h2>השיחות שלי</h2>
         {conversations.map((conversation) => <button key={conversation.id} type="button"
@@ -292,6 +377,6 @@ export function CompanionScreen({ authControl }: { authControl?: ReactNode } = {
               onDelete={() => void deleteMemoryEntry(collection, entry.id)} />)}
         </section>)}
       </section>}
-    </div>
+    </div>}
   </main>;
 }

@@ -1,7 +1,7 @@
 # Wave 14 specification: Unified Auth and Companion Access UX
 
-**Status:** Approved for implementation; AUTH-01 and AUTH-02 are authorized.
-**Scope:** `packages/pic-web` only. AUTH-03 remains blocked and is outside the current implementation authorization.
+**Status:** Approved for implementation; AUTH-01, AUTH-02, and AUTH-03 are authorized.
+**Scope:** `packages/pic-web` only.
 
 The source specification is [unified-auth-companion-access-ux.md](../../../specs/unified-auth-companion-access-ux.md).
 The approved implementation queue is [the Wave 14 ticket index](../tickets/INDEX.md).
