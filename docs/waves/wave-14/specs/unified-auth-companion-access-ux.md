@@ -1,8 +1,7 @@
 # Wave 14 specification: Unified Auth and Companion Access UX
 
-**Status:** Approved for ticketing; AUTH-01 implementation authorized.
-**Scope:** `packages/pic-web` only. AUTH-02 and AUTH-03 are blocked and not part of the current implementation
-authorization.
+**Status:** Approved for implementation; AUTH-01 and AUTH-02 are authorized.
+**Scope:** `packages/pic-web` only. AUTH-03 remains blocked and is outside the current implementation authorization.
 
 The source specification is [unified-auth-companion-access-ux.md](../../../specs/unified-auth-companion-access-ux.md).
 The approved implementation queue is [the Wave 14 ticket index](../tickets/INDEX.md).
@@ -18,6 +17,20 @@ The approved implementation queue is [the Wave 14 ticket index](../tickets/INDEX
 - Restore `/` or `/#companion` only after Supabase establishes a verified identity, then remove callback parameters.
 - Preserve existing registration/verification feedback for unconfirmed email and expired confirmation links.
 - Preserve Companion in-memory state through same-owner token refresh; clear it when the Auth identity signs out.
+
+## Frozen AUTH-02 contract
+
+- Start Auth invalidation synchronously when sign-out begins. Clear local React/Auth-bound state and advance the identity
+  generation before awaiting Supabase sign-out.
+- A sign-out failure remains in a safe, non-writing identity reconciliation state; it does not restore the detached
+  account's view state.
+- Session expiry or rejected Auth must suspend account-bound actions, present reauthentication on the same `/` or
+  `/#companion` route, and reject callbacks from the old identity.
+- Sign-out and account change clear Companion messages, conversation selection, composer/retry drafts, in-flight stream,
+  busy flags, and rendered memory context. Server-persisted PIC content, conversations and saved Companion memory remain.
+- Sign-out and expiry do not reset the therapeutic inquiry or discard W12-08 owner-bound pending intent/recoverable
+  drafts. The original verified owner may resume them; a different owner cannot inherit or reveal them.
+- Same-owner token refresh retains its in-memory state; a different owner or a suspended/revoked session does not.
 
 ## Prior decisions and boundaries
 

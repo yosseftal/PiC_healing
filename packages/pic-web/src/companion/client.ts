@@ -13,9 +13,9 @@ async function authHeaders(client: SupabaseClient): Promise<Record<string, strin
   return { authorization: `Bearer ${token}`, "content-type": "application/json" };
 }
 
-async function callApi(client: SupabaseClient, body: unknown): Promise<CompanionResponse> {
+async function callApi(client: SupabaseClient, body: unknown, signal?: AbortSignal): Promise<CompanionResponse> {
   const response = await fetch("/api/companion", { method: "POST", headers: await authHeaders(client),
-    body: JSON.stringify(body) });
+    body: JSON.stringify(body), signal });
   let result: unknown;
   try { result = await response.json(); }
   catch { throw new CompanionClientError("upstream_error", "לא התקבלה תשובה. ההודעה נשמרה בטיוטה."); }
@@ -30,9 +30,10 @@ export interface CompanionStreamHandlers {
   onReset?: () => void;
 }
 
-async function streamApi(client: SupabaseClient, body: unknown, handlers: CompanionStreamHandlers): Promise<CompanionSendComplete> {
+async function streamApi(client: SupabaseClient, body: unknown, handlers: CompanionStreamHandlers,
+  signal?: AbortSignal): Promise<CompanionSendComplete> {
   const response = await fetch("/api/companion", { method: "POST", headers: await authHeaders(client),
-    body: JSON.stringify(body) });
+    body: JSON.stringify(body), signal });
   if (!response.ok) {
     let result: unknown;
     try { result = await response.json(); } catch { /* Use the safe fallback below. */ }
@@ -44,10 +45,14 @@ async function streamApi(client: SupabaseClient, body: unknown, handlers: Compan
     throw new CompanionClientError("upstream_error", "לא התקבלה תשובת זרם. הטקסט נשאר בטיוטה.");
   }
   const reader = response.body.getReader();
+  const cancelReader = () => { void reader.cancel(signal?.reason).catch(() => undefined); };
+  signal?.addEventListener("abort", cancelReader, { once: true });
+  if (signal?.aborted) cancelReader();
   const decoder = new TextDecoder();
   let buffer = "";
   let completion: CompanionSendComplete | null = null;
   const dispatch = (frame: string) => {
+    if (signal?.aborted) return;
     let event = "message";
     const data: string[] = [];
     for (const line of frame.split("\n")) {
@@ -85,56 +90,67 @@ async function streamApi(client: SupabaseClient, body: unknown, handlers: Compan
     await reader.cancel().catch(() => undefined);
     if (error instanceof CompanionClientError) throw error;
     throw new CompanionClientError("upstream_error", messageFor("upstream_error"));
+  } finally {
+    signal?.removeEventListener("abort", cancelReader);
   }
+  if (signal?.aborted) throw new CompanionClientError("unauthenticated", messageFor("unauthenticated"));
   if (completion === null) throw new CompanionClientError("upstream_error", messageFor("upstream_error"));
   return completion;
 }
 
 export function createCompanionClient(client: SupabaseClient) {
   return {
-    async checkAccess(): Promise<void> {
-      const result = await callApi(client, { action: "access" });
+    async checkAccess(signal?: AbortSignal): Promise<void> {
+      const result = await callApi(client, { action: "access" }, signal);
       if (!result.ok) throw new CompanionClientError(result.error, "הגישה למלווה אינה זמינה לחשבון הזה.");
     },
-    async listConversations(): Promise<CompanionConversation[]> {
-      const { data, error } = await client.from("companion_conversations")
+    async listConversations(signal?: AbortSignal): Promise<CompanionConversation[]> {
+      const query = client.from("companion_conversations")
         .select("id,title,created_at,updated_at").order("updated_at", { ascending: false }).limit(100);
+      const { data, error } = await (signal ? query.abortSignal(signal) : query);
       if (error) throw new CompanionClientError("database", "לא ניתן לטעון את השיחות כרגע.");
       return (data ?? []) as CompanionConversation[];
     },
-    async listMessages(conversationId: string): Promise<CompanionMessage[]> {
-      const { data, error } = await client.from("companion_messages")
+    async listMessages(conversationId: string, signal?: AbortSignal): Promise<CompanionMessage[]> {
+      const query = client.from("companion_messages")
         .select("id,role,content,created_at").eq("conversation_id", conversationId)
         .order("created_at", { ascending: true }).limit(500);
+      const { data, error } = await (signal ? query.abortSignal(signal) : query);
       if (error) throw new CompanionClientError("database", "לא ניתן לטעון את השיחה כרגע.");
       return (data ?? []) as CompanionMessage[];
     },
-    async getMemory(): Promise<CompanionMemoryData | null> {
-      const { data, error } = await client.from("companion_memory").select("memory_data").maybeSingle();
+    async getMemory(signal?: AbortSignal): Promise<CompanionMemoryData | null> {
+      const query = client.from("companion_memory").select("memory_data");
+      const { data, error } = await (signal ? query.abortSignal(signal) : query).maybeSingle();
       if (error) throw new CompanionClientError("database", "לא ניתן לטעון את הזיכרון כרגע.");
       return data?.memory_data as CompanionMemoryData | undefined ?? null;
     },
-    async mergeMemoryEntry(collection: CompanionMemoryCollection, entry: CompanionMemoryEntry): Promise<void> {
-      const { error } = await client.rpc("companion_merge_memory", { p_patch: { [collection]: [entry] } });
+    async mergeMemoryEntry(collection: CompanionMemoryCollection, entry: CompanionMemoryEntry,
+      signal?: AbortSignal): Promise<void> {
+      const query = client.rpc("companion_merge_memory", { p_patch: { [collection]: [entry] } });
+      const { error } = await (signal ? query.abortSignal(signal) : query);
       if (error) throw new CompanionClientError("database", "לא ניתן לשמור את השינוי בזיכרון.");
     },
-    async deleteMemoryEntry(collection: CompanionMemoryCollection, entryId: string): Promise<void> {
-      const { error } = await client.rpc("companion_delete_memory_entry", {
+    async deleteMemoryEntry(collection: CompanionMemoryCollection, entryId: string, signal?: AbortSignal): Promise<void> {
+      const query = client.rpc("companion_delete_memory_entry", {
         p_collection: collection, p_entry_id: entryId,
       });
+      const { error } = await (signal ? query.abortSignal(signal) : query);
       if (error) throw new CompanionClientError("database", "לא ניתן למחוק את הרשומה כרגע.");
     },
-    async clearMemory(): Promise<void> {
-      const { error } = await client.rpc("companion_clear_memory");
+    async clearMemory(signal?: AbortSignal): Promise<void> {
+      const query = client.rpc("companion_clear_memory");
+      const { error } = await (signal ? query.abortSignal(signal) : query);
       if (error) throw new CompanionClientError("database", "לא ניתן למחוק את הזיכרון כרגע.");
     },
-    async refreshMemory(conversationId: string): Promise<void> {
-      const result = await callApi(client, { action: "refresh_memory", conversationId });
+    async refreshMemory(conversationId: string, signal?: AbortSignal): Promise<void> {
+      const result = await callApi(client, { action: "refresh_memory", conversationId }, signal);
       if (!result.ok) throw new CompanionClientError(result.error, "לא ניתן לעדכן את הזיכרון כרגע.");
     },
     async send(conversationId: string | null, message: string, activeTreatmentName: string | null,
-      requestId: string, handlers: CompanionStreamHandlers = {}) {
-      return streamApi(client, { action: "send", conversationId, message, activeTreatmentName, requestId }, handlers);
+      requestId: string, handlers: CompanionStreamHandlers = {}, signal?: AbortSignal) {
+      return streamApi(client, { action: "send", conversationId, message, activeTreatmentName, requestId }, handlers,
+        signal);
     },
   };
 }

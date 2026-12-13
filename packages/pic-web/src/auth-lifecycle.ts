@@ -8,6 +8,10 @@ export type IdentityState = {
   owner: string | null;
   /** Changes whenever the current authentication authority is suspended or detached. */
   revision: number;
+  /** Changes only when private presentation state must be discarded; token refresh keeps this stable. */
+  scopeGeneration: number;
+  /** SDK session user; distinct from the owner binding retained for pending therapeutic work. */
+  sessionOwner: string | null;
 };
 const UNCERTAIN_KEY = "pic-web.uncertain-completions.v1";
 
@@ -32,7 +36,9 @@ export function createAuthLifecycle(getClient: () => SupabaseClient | null, inva
   const cancelled = new Set<() => void>();
   const listeners = new Set<() => void>();
   let revision = 0;
-  let state: IdentityState = { status: "guest", owner: null, revision };
+  let scopeGeneration = 0;
+  let sessionOwner: string | null = null;
+  let state: IdentityState = { status: "guest", owner: null, revision, scopeGeneration, sessionOwner };
   let owner: string | null = null;
   let uncertain = false;
   let uncertainAppend: { owner: string; generation: number; sessionIds: string[]; event: unknown } | null = null;
@@ -42,17 +48,24 @@ export function createAuthLifecycle(getClient: () => SupabaseClient | null, inva
   let timer: ReturnType<typeof setTimeout> | null = null;
   let sessionKey: string | null = null;
   const publish = (status: IdentityState["status"], identity = owner) => {
-    state = { status: uncertain ? "uncertain" : status, owner: identity, revision };
+    state = { status: uncertain ? "uncertain" : status, owner: identity, revision, scopeGeneration, sessionOwner };
     for (const listener of listeners) listener();
   };
-  const suspend = (status?: IdentityState["status"]) => {
+  const suspend = (status?: IdentityState["status"], nextSessionOwner = sessionOwner, preserveScope = false) => {
     revision++;
+    if (!preserveScope) scopeGeneration++;
+    sessionOwner = nextSessionOwner;
     verified = false;
     invalidate();
     publish(status ?? (owner === null ? "guest" : "reauthenticate"));
   };
   const accept = (user: User) => {
-    if (owner !== null && owner !== user.id) { suspend(); throw new Error("Sign in with the same identity"); }
+    if (owner !== null && owner !== user.id) {
+      suspend("reauthenticate", user.id);
+      throw new Error("Sign in with the same identity");
+    }
+    if (sessionOwner !== null && sessionOwner !== user.id) scopeGeneration++;
+    sessionOwner = user.id;
     verified = true;
     publish("verified", user.id);
     return user;
@@ -203,8 +216,9 @@ export function createAuthLifecycle(getClient: () => SupabaseClient | null, inva
           const { data } = client.auth.onAuthStateChange((_event, session) => {
             const nextKey = session === null ? null : `${session.user.id}:${session.access_token}`;
             if (nextKey !== null && nextKey === sessionKey && state.status === "verified") return;
+            const preserveScope = session !== null && session.user.id === sessionOwner && state.status === "verified";
             sessionKey = nextKey;
-            suspend(session === null ? undefined : "checking");
+            suspend(session === null ? undefined : "checking", session?.user.id ?? null, preserveScope);
             if (timer !== null) clearTimeout(timer);
             if (session === null) return;
             const started = revision;

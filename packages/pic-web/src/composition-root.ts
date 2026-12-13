@@ -1350,6 +1350,7 @@ const authActions = {
     });
   },
   async signOut(): Promise<void> {
+    authLifecycle.suspend();
     const client = getBrowserClient();
     if (client === null) throw new Error("Public authentication configuration is unavailable");
     const { error } = await client.auth.signOut();

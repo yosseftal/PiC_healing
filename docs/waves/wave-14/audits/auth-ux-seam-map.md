@@ -1,7 +1,7 @@
 # Wave 14 auth UX seam map
 
 **Baseline:** current `main` at task start.
-**Authority:** user-approved AUTH-01/02/03 breakdown; only AUTH-01 implementation is currently authorized.
+**Authority:** user-approved AUTH-01/02/03 breakdown; AUTH-02 implementation is now authorized.
 
 ## Seam map
 
@@ -9,13 +9,15 @@
 
 - **Existing boundary:** `App` route hash to route component.
 - **AUTH-01 ownership:** Shared provider and identity shell around both route branches.
+- **AUTH-02 ownership:** Retain `/` or `/#companion` while switching Auth presentation to reauthentication.
 - **Risk:** Must fix; `CompanionScreen` currently bypasses `AppProviders`.
 
 ### Auth identity
 
 - **Existing boundary:** `SessionEngineProvider` to auth presentation store and hooks.
 - **AUTH-01 ownership:** Subscribe once; present verified identity and expose Auth actions.
-- **Risk:** Must fix; there is no ordinary Auth Control login or sign-out action.
+- **AUTH-02 ownership:** Synchronously invalidate identity-bound work at sign-out and expiry; reject stale writes.
+- **Risk:** Must fix; sign-out currently relies on the asynchronous SDK event before detaching view state.
 
 ### Account access
 
@@ -45,17 +47,18 @@
 
 - **Existing boundary:** Mounted App with a controlled composition Auth client.
 - **AUTH-01 ownership:** Cross-route sign-in, registration, and callback journey.
-- **Risk:** Must fix; prove Auth and route behavior externally, not through private hooks.
+- **AUTH-02 ownership:** Mounted sign-out/expiry/account-switch flows and late callback suppression.
+- **Risk:** Must fix; prove the route stays and prior identity data cannot return after suspension.
 
 ## Ticket dependency graph
 
-AUTH-01 blocks AUTH-02 and AUTH-03; AUTH-02 also blocks AUTH-03. No ticket may bypass these edges.
+AUTH-01 blocks AUTH-02 and AUTH-03; AUTH-02 also blocks AUTH-03. AUTH-02 is authorized after AUTH-01 commit `c4c628b`.
 
 ## Invariants and limits
 
 - Keep Auth identity separate from SessionEngine mode and Guest-work promotion.
 - Preserve verified identity and confirmed-email rules from W12-05/W12-07/W12-08.
-- Preserve Companion state across same-owner token refresh; clear it when Auth returns to the guest state.
+- Preserve Companion state across same-owner token refresh; clear it when Auth is revoked, expires, or changes owner.
 - Keep React, UI, interaction, style and test changes in `packages/pic-web`.
 - No engine, adapter, schema, migration, seed, dependency or lockfile change.
-- AUTH-02/03 remain outside the active implementation authorization.
+- AUTH-02 is active. AUTH-03 remains outside the current implementation authorization.

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { COMPANION_GREETING, type CompanionConversation, type CompanionMemoryCollection,
   type CompanionMemoryData, type CompanionMemoryEntry, type CompanionMessage } from "./protocol";
 import { CompanionClientError, createCompanionClient } from "./client";
 import { InlineLearningContent } from "./InlineLearningContent";
 import { compositionRoot } from "../composition-root";
+import { useAuthIdentity } from "../session-engine-context";
 import "./companion.css";
 
 const MEMORY_LABELS: Record<CompanionMemoryCollection, string> = {
@@ -53,8 +54,17 @@ const emptyMemory: CompanionMemoryData = {
 };
 
 export function CompanionScreen({ authControl }: { authControl?: ReactNode } = {}) {
+  const identity = useAuthIdentity();
   const supabase = compositionRoot.companionAccess.getClient();
   const companion = useMemo(() => supabase === null ? null : createCompanionClient(supabase), [supabase]);
+  const scopeGeneration = identity.scopeGeneration;
+  const previousScope = useRef(scopeGeneration);
+  const requestController = useRef(new AbortController());
+  const currentRequest = () => {
+    const currentIdentity = compositionRoot.authPresentationStore.getSnapshot();
+    return !requestController.current.signal.aborted && currentIdentity.status === "verified" &&
+      currentIdentity.scopeGeneration === scopeGeneration && currentIdentity.sessionOwner === identity.sessionOwner;
+  };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [conversations, setConversations] = useState<CompanionConversation[]>([]);
@@ -69,50 +79,85 @@ export function CompanionScreen({ authControl }: { authControl?: ReactNode } = {
   const [memory, setMemory] = useState<CompanionMemoryData>(emptyMemory);
   const [memoryBusy, setMemoryBusy] = useState(false);
 
+  useLayoutEffect(() => {
+    if (previousScope.current === scopeGeneration) return;
+    requestController.current.abort();
+    requestController.current = new AbortController();
+    previousScope.current = scopeGeneration;
+    setLoading(identity.status === "verified");
+    setError(null);
+    setConversations([]);
+    setConversationId(null);
+    setMessages([]);
+    setDraft("");
+    setRequestId(null);
+    setRequestDraft("");
+    setStreamingReply("");
+    setSending(false);
+    setMemoryOpen(false);
+    setMemory(emptyMemory);
+    setMemoryBusy(false);
+  }, [identity.status, scopeGeneration]);
+
+  useEffect(() => () => requestController.current.abort(), []);
+
   const refreshConversations = useCallback(async () => {
-    if (companion === null) return;
+    if (companion === null || identity.status !== "verified") return;
+    const signal = requestController.current.signal;
     setLoading(true);
     try {
-      await companion.checkAccess();
-      setConversations(await companion.listConversations());
-      setError(null);
+      await companion.checkAccess(signal);
+      if (!currentRequest()) return;
+      setConversations(await companion.listConversations(signal));
+      if (currentRequest()) setError(null);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "לא ניתן לפתוח את המלווה כרגע.");
-    } finally { setLoading(false); }
-  }, [companion]);
+      if (currentRequest()) setError(reason instanceof Error ? reason.message : "לא ניתן לפתוח את המלווה כרגע.");
+    } finally { if (currentRequest()) setLoading(false); }
+  }, [companion, identity.status, scopeGeneration]);
 
   useEffect(() => { void refreshConversations(); }, [refreshConversations]);
   useEffect(() => {
     if (conversationId === null || companion === null) { setMessages([]); return; }
-    void companion.listMessages(conversationId).then(setMessages).catch((reason: unknown) => {
-      setError(reason instanceof Error ? reason.message : "לא ניתן לטעון את השיחה.");
+    if (identity.status !== "verified") return;
+    const signal = requestController.current.signal;
+    void companion.listMessages(conversationId, signal).then((nextMessages) => {
+      if (currentRequest()) setMessages(nextMessages);
+    }).catch((reason: unknown) => {
+      if (currentRequest()) setError(reason instanceof Error ? reason.message : "לא ניתן לטעון את השיחה.");
     });
-  }, [companion, conversationId]);
+  }, [companion, conversationId, identity.status, scopeGeneration]);
 
   async function loadMemory() {
-    if (companion === null) return;
+    if (companion === null || identity.status !== "verified") return;
+    const signal = requestController.current.signal;
     setMemoryBusy(true);
-    try { setMemory(await companion.getMemory() ?? emptyMemory); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "לא ניתן לטעון את הזיכרון."); }
-    finally { setMemoryBusy(false); }
+    try {
+      const nextMemory = await companion.getMemory(signal);
+      if (currentRequest()) setMemory(nextMemory ?? emptyMemory);
+    } catch (reason) {
+      if (currentRequest()) setError(reason instanceof Error ? reason.message : "לא ניתן לטעון את הזיכרון.");
+    } finally { if (currentRequest()) setMemoryBusy(false); }
   }
 
   async function selectConversation(id: string) {
     const conversationToRefresh = conversationId ?? id;
     setConversationId(id);
-    if (companion === null) return;
+    if (companion === null || identity.status !== "verified") return;
+    const signal = requestController.current.signal;
     try {
-      await companion.refreshMemory(conversationToRefresh);
-      setMemory(await companion.getMemory() ?? emptyMemory);
+      await companion.refreshMemory(conversationToRefresh, signal);
+      if (!currentRequest()) return;
+      setMemory(await companion.getMemory(signal) ?? emptyMemory);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "לא ניתן לרענן את הזיכרון.");
+      if (currentRequest()) setError(reason instanceof Error ? reason.message : "לא ניתן לרענן את הזיכרון.");
     }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const content = draft.trim();
-    if (content === "" || sending || companion === null) return;
+    if (content === "" || sending || companion === null || identity.status !== "verified") return;
+    const signal = requestController.current.signal;
     setSending(true);
     setError(null);
     setStreamingReply("");
@@ -121,53 +166,64 @@ export function CompanionScreen({ authControl }: { authControl?: ReactNode } = {
     setRequestDraft(content);
     try {
       const activeTreatmentName = await compositionRoot.companionAccess.getActiveTreatmentName().catch(() => null);
+      if (!currentRequest()) return;
       const result = await companion.send(conversationId, content, activeTreatmentName, stableRequestId, {
-        onDelta: (text) => setStreamingReply((current) => current + text),
-        onReset: () => setStreamingReply(""),
-      });
+        onDelta: (text) => { if (currentRequest()) setStreamingReply((current) => current + text); },
+        onReset: () => { if (currentRequest()) setStreamingReply(""); },
+      }, signal);
+      if (!currentRequest()) return;
       setDraft("");
       setRequestId(null);
       setRequestDraft("");
       setStreamingReply("");
       setConversationId(result.conversationId);
-      const refreshed = await companion.listMessages(result.conversationId);
+      const refreshed = await companion.listMessages(result.conversationId, signal);
+      if (!currentRequest()) return;
       setMessages(refreshed);
-      setConversations(await companion.listConversations());
-      setMemory(await companion.getMemory() ?? emptyMemory);
+      setConversations(await companion.listConversations(signal));
+      if (!currentRequest()) return;
+      setMemory(await companion.getMemory(signal) ?? emptyMemory);
     } catch (reason) {
-      setStreamingReply("");
-      setError(reason instanceof CompanionClientError ? reason.message : "השליחה נכשלה. הטקסט נשאר בטיוטה ואפשר לנסות שוב.");
-    } finally { setSending(false); }
+      if (currentRequest()) {
+        setStreamingReply("");
+        setError(reason instanceof CompanionClientError ? reason.message : "השליחה נכשלה. הטקסט נשאר בטיוטה ואפשר לנסות שוב.");
+      }
+    } finally { if (currentRequest()) setSending(false); }
   }
 
   function startNew() {
-    if (conversationId !== null && companion !== null) void companion.refreshMemory(conversationId).catch(() => undefined);
+    if (conversationId !== null && companion !== null && identity.status === "verified") {
+      void companion.refreshMemory(conversationId, requestController.current.signal).catch(() => undefined);
+    }
     setConversationId(null); setMessages([]); setDraft(""); setRequestId(null); setRequestDraft("");
     setStreamingReply(""); setError(null);
   }
 
   async function saveMemoryEntry(collection: CompanionMemoryCollection, entry: CompanionMemoryEntry) {
-    if (companion === null) return;
+    if (companion === null || identity.status !== "verified") return;
+    const signal = requestController.current.signal;
     setMemoryBusy(true);
-    try { await companion.mergeMemoryEntry(collection, entry); await loadMemory(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "לא ניתן לשמור את הרשומה."); }
-    finally { setMemoryBusy(false); }
+    try { await companion.mergeMemoryEntry(collection, entry, signal); if (currentRequest()) await loadMemory(); }
+    catch (reason) { if (currentRequest()) setError(reason instanceof Error ? reason.message : "לא ניתן לשמור את הרשומה."); }
+    finally { if (currentRequest()) setMemoryBusy(false); }
   }
 
   async function deleteMemoryEntry(collection: CompanionMemoryCollection, id: string) {
-    if (companion === null) return;
+    if (companion === null || identity.status !== "verified") return;
+    const signal = requestController.current.signal;
     setMemoryBusy(true);
-    try { await companion.deleteMemoryEntry(collection, id); await loadMemory(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "לא ניתן למחוק את הרשומה."); }
-    finally { setMemoryBusy(false); }
+    try { await companion.deleteMemoryEntry(collection, id, signal); if (currentRequest()) await loadMemory(); }
+    catch (reason) { if (currentRequest()) setError(reason instanceof Error ? reason.message : "לא ניתן למחוק את הרשומה."); }
+    finally { if (currentRequest()) setMemoryBusy(false); }
   }
 
   async function clearMemory() {
-    if (companion === null) return;
+    if (companion === null || identity.status !== "verified") return;
+    const signal = requestController.current.signal;
     setMemoryBusy(true);
-    try { await companion.clearMemory(); setMemory(emptyMemory); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "לא ניתן למחוק את הזיכרון."); }
-    finally { setMemoryBusy(false); }
+    try { await companion.clearMemory(signal); if (currentRequest()) setMemory(emptyMemory); }
+    catch (reason) { if (currentRequest()) setError(reason instanceof Error ? reason.message : "לא ניתן למחוק את הזיכרון."); }
+    finally { if (currentRequest()) setMemoryBusy(false); }
   }
 
   return <main className="companion-screen" dir="rtl" lang="he">
@@ -180,7 +236,7 @@ export function CompanionScreen({ authControl }: { authControl?: ReactNode } = {
         <button type="button" onClick={() => {
           setMemoryOpen((open) => !open);
           if (!memoryOpen) void loadMemory();
-        }}>מה המלווה זוכרת</button>
+        }} disabled={identity.status !== "verified"}>מה המלווה זוכרת</button>
         <button type="button" onClick={startNew}>שיחה חדשה</button></div>
     </header>
     <div className="companion-layout">
@@ -188,6 +244,7 @@ export function CompanionScreen({ authControl }: { authControl?: ReactNode } = {
         <h2>השיחות שלי</h2>
         {conversations.map((conversation) => <button key={conversation.id} type="button"
           className={conversation.id === conversationId ? "selected" : ""}
+          disabled={identity.status !== "verified"}
           onClick={() => void selectConversation(conversation.id)}>{conversation.title || "שיחה ללא כותרת"}</button>)}
         {loading && <p>טוען…</p>}
       </aside>
@@ -213,21 +270,24 @@ export function CompanionScreen({ authControl }: { authControl?: ReactNode } = {
             setDraft(event.target.value);
             if (event.target.value.trim() !== requestDraft) { setRequestId(null); setRequestDraft(""); }
           }}
-            maxLength={4000} rows={3} placeholder="כתבו כאן…" disabled={sending || companion === null} />
-          <button type="submit" disabled={sending || draft.trim() === "" || companion === null}>שליחה</button>
+            maxLength={4000} rows={3} placeholder="כתבו כאן…"
+            disabled={sending || companion === null || identity.status !== "verified"} />
+          <button type="submit" disabled={sending || draft.trim() === "" || companion === null ||
+            identity.status !== "verified"}>שליחה</button>
         </form>
       </section>
       {memoryOpen && <section className="companion-memory" aria-label="הזיכרון שלי">
         <header><div><h2>מה המלווה זוכרת</h2>
           <p>המידע הזה מסייע להמשכיות השיחה ואינו רשומת PIC מוסמכת.</p></div>
-          <button type="button" className="secondary" disabled={memoryBusy}
+          <button type="button" className="secondary" disabled={memoryBusy || identity.status !== "verified"}
             onClick={() => void clearMemory()}>מחיקת כל הזיכרון</button>
         </header>
         {memoryBusy && <p>טוען…</p>}
         {(Object.keys(MEMORY_LABELS) as CompanionMemoryCollection[]).map((collection) => <section key={collection}>
           <h3>{MEMORY_LABELS[collection]}</h3>
           {memory[collection].length === 0 ? <p>אין רשומות.</p> : memory[collection].map((entry) =>
-            <MemoryEntryEditor key={entry.id} collection={collection} entry={entry} busy={memoryBusy}
+            <MemoryEntryEditor key={entry.id} collection={collection} entry={entry}
+              busy={memoryBusy || identity.status !== "verified"}
               onSave={(updated) => void saveMemoryEntry(collection, updated)}
               onDelete={() => void deleteMemoryEntry(collection, entry.id)} />)}
         </section>)}

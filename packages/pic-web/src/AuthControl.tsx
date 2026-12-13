@@ -91,6 +91,7 @@ export function AuthControl({
       setOpen(false);
     } catch (error) {
       setFeedback(authFeedback(error));
+      setOpen(true);
     } finally {
       busyRef.current = false;
       setBusy(false);

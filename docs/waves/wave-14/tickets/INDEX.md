@@ -12,8 +12,8 @@ flowchart LR
   A2 --> A3
 ```
 
-- **AUTH-01:** in progress; explicitly authorized by the Event Manager in the current task.
-- **AUTH-02:** ready after AUTH-01; no implementation authorization in the current task.
+- **AUTH-01:** done; implementation and unfiltered suite gate are complete.
+- **AUTH-02:** done; implementation and package gates are complete, pending ticket-scoped commits.
 - **AUTH-03:** blocked by AUTH-01 and AUTH-02; no implementation authorization in the current task.
 
 ### Tickets
@@ -25,4 +25,5 @@ flowchart LR
 - [AUTH-03 — Closed-Staging Denial & Empathetic Access UX](AUTH-03-closed-staging-denial-access-ux.md)
   **Blocked by:** AUTH-01 and AUTH-02. **Blocking:** None.
 
-One ticket is authorized for this implementation run. Do not start AUTH-02 or AUTH-03 without a later instruction.
+AUTH-02 is the only ticket authorized for implementation in this run. Do not start AUTH-03 without a later
+instruction.

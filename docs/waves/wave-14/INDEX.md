@@ -4,8 +4,8 @@
 
 ## Status
 
-AUTH-01 is authorized and in progress. AUTH-02 and AUTH-03 are recorded but not authorized for implementation in this
-task.
+AUTH-01 implementation and the unfiltered test gate are complete. AUTH-02 implementation is complete and ready for
+ticket-scoped commits. AUTH-03 remains blocked and is not authorized for implementation.
 The approved ticket DAG and current statuses are in the [ticket index](tickets/INDEX.md).
 
 ## Specification

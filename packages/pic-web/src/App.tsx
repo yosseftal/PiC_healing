@@ -29,8 +29,7 @@ function AppRoutes() {
     callbackTarget.current = null;
   }, [authReady, identity.status]);
 
-  if (companionRoute) return <CompanionScreen key={identity.status === "checking" ||
-    identity.status === "verified" || identity.status === "uncertain" ? "active-identity" : "guest-identity"}
+  if (companionRoute) return <CompanionScreen
     authControl={<AuthControl target="companion" callbackFeedback={callbackFeedback} />} />;
   return <AuthControlSlotContext.Provider value={<AuthControl target="main" callbackFeedback={callbackFeedback} />}>
       <GuestModeShell>

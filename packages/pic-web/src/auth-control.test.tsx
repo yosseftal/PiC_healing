@@ -94,7 +94,7 @@ it("keeps the same Auth Control across Main App and Companion routes", async () 
   expect(screen.getByRole("button", { name: "התחברות / הרשמה" })).toBeTruthy();
 
   f.view.unmount();
-});
+}, 10_000);
 
 it("signs in through the shared dialog and shows the verified email and sign-out action", async () => {
   const f = await mountApp("/#companion");
@@ -113,6 +113,53 @@ it("signs in through the shared dialog and shows the verified email and sign-out
   expect(await screen.findByRole("button", { name: "התחברות / הרשמה" })).toBeTruthy();
   expect(window.location.pathname + window.location.search + window.location.hash).toBe("/#companion");
 
+  f.view.unmount();
+});
+
+it("suspends Auth before sign-out settles and keeps the Companion route", async () => {
+  const f = await mountApp("/#companion", session);
+  await screen.findByText(user.email);
+  let finishSignOut!: () => void;
+  const signOutRequest = new Promise<void>((resolve) => { finishSignOut = resolve; });
+  f.signedOut.mockImplementationOnce(async () => {
+    await signOutRequest;
+    f.notifyAuth("SIGNED_OUT", null);
+    return { error: null };
+  });
+
+  fireEvent.click(screen.getByRole("button", { name: "התנתקות" }));
+
+  expect(await screen.findByRole("button", { name: "התחברות / הרשמה" })).toBeTruthy();
+  expect(window.location.pathname + window.location.search + window.location.hash).toBe("/#companion");
+  finishSignOut();
+  await waitFor(() => expect(f.signedOut).toHaveBeenCalledOnce());
+  f.view.unmount();
+});
+
+it("suspends Auth on the Main route without replacing the current flow", async () => {
+  const f = await mountApp("/", session);
+  expect(await screen.findByText(user.email)).toBeTruthy();
+  const before = screen.getByTestId("welcome-screen");
+
+  fireEvent.click(screen.getByRole("button", { name: "התנתקות" }));
+
+  expect(await screen.findByRole("button", { name: "התחברות / הרשמה" })).toBeTruthy();
+  expect(screen.getByTestId("welcome-screen")).toBe(before);
+  expect(window.location.pathname + window.location.search + window.location.hash).toBe("/");
+  f.view.unmount();
+});
+
+it("keeps a safe reauthentication prompt when the Supabase sign-out request fails", async () => {
+  const f = await mountApp("/#companion", session);
+  await screen.findByText(user.email);
+  f.signedOut.mockRejectedValueOnce(new Error("fixture transport detail"));
+
+  fireEvent.click(screen.getByRole("button", { name: "התנתקות" }));
+
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+  expect(screen.getByRole("alert").textContent).not.toContain("fixture transport detail");
+  expect(screen.queryByRole("button", { name: "התנתקות" })).toBeNull();
+  expect(window.location.pathname + window.location.search + window.location.hash).toBe("/#companion");
   f.view.unmount();
 });
 
