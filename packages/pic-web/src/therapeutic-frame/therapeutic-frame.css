@@ -209,6 +209,11 @@
 .pic-therapeutic-frame__navigation { grid-row: 1; grid-column: 1; inline-size: 48px; block-size: 48px; }
 .pic-therapeutic-frame__utility { grid-row: 1; grid-column: 2; }
 .pic-therapeutic-frame__heading { grid-row: 2; grid-column: 1 / -1; }
+.pic-therapeutic-frame__header--auth { grid-template-rows: auto 48px auto; }
+.pic-therapeutic-frame__auth { grid-row: 1; grid-column: 1 / -1; justify-self: end; min-inline-size: 0; }
+.pic-therapeutic-frame__header--auth .pic-therapeutic-frame__navigation,
+.pic-therapeutic-frame__header--auth .pic-therapeutic-frame__utility { grid-row: 2; }
+.pic-therapeutic-frame__header--auth .pic-therapeutic-frame__heading { grid-row: 3; }
 .pic-therapeutic-frame__footer {
   --pic-action-slot-block: max(64px, 4rem);
   display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem;

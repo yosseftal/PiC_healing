@@ -35,6 +35,13 @@ describe("Companion memory controls", () => {
     mockClient.deleteMemoryEntry.mockResolvedValue(undefined);
   });
 
+  it("renders the shared Auth Control in the Companion header", () => {
+    render(<CompanionScreen authControl={<button type="button">התחברות / הרשמה</button>} />);
+
+    expect(screen.getByRole("button", { name: "התחברות / הרשמה" }).closest(".companion-header-actions"))
+      .toBeTruthy();
+  });
+
   it("shows, edits, and deletes an individual memory entry", async () => {
     render(<CompanionScreen />);
     fireEvent.click(screen.getByRole("button", { name: "מה המלווה זוכרת" }));

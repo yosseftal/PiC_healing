@@ -1,0 +1,70 @@
+.pic-auth-control-identity {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+  max-inline-size: min(calc(100vw - 2rem), 36rem);
+}
+
+.pic-auth-control-email {
+  max-inline-size: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-pic-ink);
+  font-size: var(--text-pic-quiet);
+}
+
+.pic-auth-control-status {
+  color: var(--color-pic-quiet);
+  font-size: var(--text-pic-quiet);
+}
+
+.pic-auth-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  inline-size: min(calc(100vw - 2rem), 28rem);
+  max-block-size: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.5rem;
+  overflow-y: auto;
+  border: 1px solid var(--color-pic-line);
+  border-radius: var(--radius-pic-card);
+  background: var(--color-pic-surface);
+  color: var(--color-pic-ink);
+  box-shadow: var(--shadow-pic-sheet);
+}
+
+.pic-auth-dialog-title {
+  font-size: var(--text-pic-heading);
+  font-weight: var(--font-weight-pic-heading);
+}
+
+.pic-auth-form {
+  display: grid;
+  gap: .75rem;
+}
+
+.pic-auth-form input {
+  min-block-size: 2.75rem;
+  inline-size: 100%;
+  padding: .5rem .75rem;
+  border: 1px solid var(--color-pic-line);
+  border-radius: var(--radius-pic-button);
+  background: var(--color-pic-surface);
+  color: var(--color-pic-ink);
+}
+
+.pic-auth-form input:focus-visible,
+.pic-auth-dialog button:focus-visible {
+  outline: var(--focus-ring-pic-width) solid var(--color-pic-focus);
+  outline-offset: var(--focus-ring-pic-offset);
+}
+
+.pic-auth-feedback {
+  color: var(--color-pic-ink);
+}

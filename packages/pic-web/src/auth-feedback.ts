@@ -20,6 +20,7 @@ export function authFeedback(error: unknown): AuthFeedback {
 
 export function verificationReturnFeedback(): AuthFeedback | null {
   if (typeof location === "undefined") return null;
-  const code = new URLSearchParams(location.hash.slice(1)).get("error_code");
+  const code = new URLSearchParams(location.search).get("error_code") ??
+    new URLSearchParams(location.hash.slice(1)).get("error_code");
   return code === "otp_expired" || code === "access_denied" ? "gate.expired" : null;
 }

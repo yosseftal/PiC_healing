@@ -28,6 +28,7 @@ Its final handoff explicitly records pending manual QA and the approved practica
 | [11][W11] | [Document][S11] | [Suite][T11] | [Document][A11] | [Document][H11] |
 | [12][W12] | [Document][S12] | [Suite][T12] | [Document][A12] | [Document][H12] |
 | [13][W13] | [Document][S13] | [Suite][T13] | [Document][A13] | [Final handoff][H13] |
+| [14][W14] | [Document][S14] | [Suite][T14] | [Document][A14] | — |
 
 [W0]: wave-0/INDEX.md
 [W1]: wave-1/INDEX.md
@@ -78,10 +79,14 @@ Its final handoff explicitly records pending manual QA and the approved practica
 [A12]: wave-12/audits/production-route-audit-2026-10-18.md
 [H12]: wave-12/handoffs/wave-12-handoff.md
 [W13]: wave-13/INDEX.md
+[W14]: wave-14/INDEX.md
 [S13]: wave-13/specs/wave-13-spec.md
 [T13]: wave-13/tickets/INDEX.md
 [A13]: wave-13/audits/w13-09-verification-and-review.md
 [H13]: wave-13/handoffs/wave-13-final-handoff.md
+[S14]: wave-14/specs/unified-auth-companion-access-ux.md
+[T14]: wave-14/tickets/INDEX.md
+[A14]: wave-14/audits/auth-ux-seam-map.md
 
 Artifact shortcuts open the primary record or ticket suite. Open a wave number for every preserved version,
 additional audit and handoff. A dash means no standalone artifact was found; shared specifications remain linked
@@ -108,7 +113,8 @@ Wave 10 remediation remains within its wave; the Wave 9.1 amendment remains in i
 - **shared/** holds the cross-wave tracer-bullet specification, architecture diagrams and combined audit.
 
 Status comes from the final handoff and ticket Resolution, not from an old checkpoint.
-Archived instructions to reapply stashes or rerun migrations are historical evidence, not current execution instructions.
+Archived instructions to reapply stashes or rerun migrations are historical evidence, not current execution
+instructions.
 The preflight did not infer new closure statuses for early waves or synthesize absent ticket files.
 Early foundation tickets are grouped by subject; ticket 11 includes original schema work and Wave 2.5 amendments.
 
@@ -125,4 +131,5 @@ cross-project locations. Source-code comments may retain historical paths; use t
 No historical file was deleted, collapsed into another version or discarded as a duplicate.
 All 148 inventoried documents were moved one-to-one, with SHA-256 verified immediately after the move.
 112 tracked sources used git mv; 36 previously ignored local records were moved without overwriting targets.
-Subsequent changes repair documentation references, preserve line formatting rules and record the approved Wave 13 state.
+Subsequent changes repair documentation references, preserve line formatting rules and record the approved Wave 13
+state.

@@ -15,6 +15,7 @@ import {
   markAuthenticatedFocus,
 } from "./authenticated-draft";
 import { createAuthLifecycle } from "./auth-lifecycle";
+import { emailConfirmationRedirect, type AuthReturnTarget } from "./auth-callback";
 import {
   clearPromotionRecovery, readPromotionRecovery, savePromotionRecovery, type PromotionRecovery,
 } from "./promotion-recovery";
@@ -1038,8 +1039,8 @@ questionnaireNavigation.store.subscribe(persistQuestionnaireWebDraft);
 summaryPriority.store.subscribe(persistQuestionnaireWebDraft);
 guestFlowFacts.guestFlowFactsStore.subscribe(persistQuestionnaireWebDraft);
 let verifiedIdentity = false;
-type AuthPresentation = ReturnType<typeof authStore.getSnapshot> & { fullName: string | null };
-let authPresentation: AuthPresentation = { ...authStore.getSnapshot(), fullName: null };
+type AuthPresentation = ReturnType<typeof authStore.getSnapshot> & { email: string | null; fullName: string | null };
+let authPresentation: AuthPresentation = { ...authStore.getSnapshot(), email: null, fullName: null };
 const authPresentationStore = createExternalStore(() => authPresentation);
 let profileReadKey: string | null = null;
 authStore.subscribe(() => {
@@ -1048,20 +1049,26 @@ authStore.subscribe(() => {
     `${identity.owner}:${identity.revision}` : null;
   if (key === null) {
     profileReadKey = null;
-    authPresentation = { ...identity, fullName: null };
+    authPresentation = { ...identity, email: null, fullName: null };
     authPresentationStore.notify();
     return;
   }
   if (profileReadKey === key) return;
   profileReadKey = key;
-  authPresentation = { ...identity, fullName: null };
+  authPresentation = { ...identity, email: null, fullName: null };
   authPresentationStore.notify();
   const client = getBrowserClient();
   if (client === null) return;
-  void readVerifiedProfileName(client, identity.owner!).then((fullName) => {
+  void getVerifiedUser(client).then(async (user) => {
+    if (user.id !== identity.owner) return;
     const current = authStore.getSnapshot();
     if (current.status !== "verified" || current.owner !== identity.owner || current.revision !== identity.revision) return;
-    authPresentation = { ...current, fullName };
+    authPresentation = { ...current, email: user.email ?? null, fullName: null };
+    authPresentationStore.notify();
+    const fullName = await readVerifiedProfileName(client, identity.owner!);
+    const latest = authStore.getSnapshot();
+    if (latest.status !== "verified" || latest.owner !== identity.owner || latest.revision !== identity.revision) return;
+    authPresentation = { ...latest, email: user.email ?? null, fullName };
     authPresentationStore.notify();
   }).catch(() => undefined);
 });
@@ -1301,6 +1308,55 @@ const promotePathActions = {
   promoteWithAuthenticatedRepository: coordinatePromotion,
 };
 
+type RegistrationResult = "verified" | "verification-pending";
+const authActions = {
+  signIn(credentials: LoginCredentials): Promise<void> {
+    return trackIdentityOperation(async () => {
+      const client = getBrowserClient();
+      if (client === null) throw new Error("Public authentication configuration is unavailable");
+      const result = await signInWithCredentials(client, credentials);
+      const user = await authLifecycle.verify();
+      if (user.id !== result.userId) throw new Error("The verified identity changed during sign-in");
+      verifiedIdentity = true;
+      recoveryIdentityRejected = false;
+    });
+  },
+  register(credentials: LoginCredentials & { name: string }, target: AuthReturnTarget): Promise<RegistrationResult> {
+    return trackIdentityOperation(async () => {
+      const client = getBrowserClient();
+      if (client === null) throw new Error("Public authentication configuration is unavailable");
+      const { data, error } = await client.auth.signUp({
+        email: credentials.email.trim(), password: credentials.password,
+        options: {
+          data: { full_name: credentials.name.trim() },
+          emailRedirectTo: emailConfirmationRedirect(window.location.origin, target),
+        },
+      });
+      if (error !== null) throw error;
+      if (data.user === null) throw new Error("Registration could not be confirmed");
+      if (data.session === null || !data.user.email_confirmed_at) return "verification-pending";
+      const user = await authLifecycle.verify();
+      if (user.id !== data.user.id) throw new Error("The verified identity changed during registration");
+      verifiedIdentity = true;
+      return "verified";
+    });
+  },
+  resendVerification(email: string): Promise<void> {
+    return trackIdentityOperation(async () => {
+      const client = getBrowserClient();
+      if (client === null) throw new Error("Public authentication configuration is unavailable");
+      const { error } = await client.auth.resend({ type: "signup", email: email.trim() });
+      if (error !== null) throw error;
+    });
+  },
+  async signOut(): Promise<void> {
+    const client = getBrowserClient();
+    if (client === null) throw new Error("Public authentication configuration is unavailable");
+    const { error } = await client.auth.signOut();
+    if (error !== null) throw error;
+  },
+};
+
 /** Resets composition-layer group flow pointer between tests. */
 export function resetGroupFlowFactsForTest(): void {
   clearCompletionForNewFocus();
@@ -1435,6 +1491,7 @@ export const compositionRoot = {
   playerSessionStore,
   playerEngineActions,
   promotePathActions,
+  authActions,
   catalogActions,
   treatmentContentActions,
   companionAccess,

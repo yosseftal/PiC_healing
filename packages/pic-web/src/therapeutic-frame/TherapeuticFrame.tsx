@@ -1,9 +1,11 @@
 import {
   type ReactNode,
+  useContext,
   useId,
   useLayoutEffect,
 } from "react";
 import { useOptionalLocale } from "../i18n/locale-provider";
+import { AuthControlSlotContext } from "../auth-control-slot";
 import "./therapeutic-frame.css";
 
 type AccessibleName =
@@ -131,6 +133,7 @@ export function TherapeuticFrame({
   ...accessibleName
 }: TherapeuticFrameProps) {
   const locale = useOptionalLocale();
+  const authControl = useContext(AuthControlSlotContext);
   const generatedTitleId = useId();
   const titleId = title === undefined ? undefined : generatedTitleId;
   const frameLabelledBy = accessibleName["aria-labelledby"] ?? titleId;
@@ -147,7 +150,9 @@ export function TherapeuticFrame({
       lang={locale?.locale}
       dir={locale?.direction}
     >
-      <header className="pic-therapeutic-frame__header">
+      <header className={authControl === null ? "pic-therapeutic-frame__header" :
+        "pic-therapeutic-frame__header pic-therapeutic-frame__header--auth"}>
+        {authControl === null ? null : <div className="pic-therapeutic-frame__auth">{authControl}</div>}
         <div className="pic-therapeutic-frame__navigation" data-testid="frame-back-slot">{navigation}</div>
         <div className="pic-therapeutic-frame__heading">
           {eyebrow === undefined ? null : (

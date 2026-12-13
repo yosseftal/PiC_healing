@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { COMPANION_GREETING, type CompanionConversation, type CompanionMemoryCollection,
   type CompanionMemoryData, type CompanionMemoryEntry, type CompanionMessage } from "./protocol";
 import { CompanionClientError, createCompanionClient } from "./client";
@@ -52,7 +52,7 @@ const emptyMemory: CompanionMemoryData = {
   decisions: [], preferences: [], dated_ratings: [], agreements: [], practices: [], journal: [],
 };
 
-export function CompanionScreen() {
+export function CompanionScreen({ authControl }: { authControl?: ReactNode } = {}) {
   const supabase = compositionRoot.companionAccess.getClient();
   const companion = useMemo(() => supabase === null ? null : createCompanionClient(supabase), [supabase]);
   const [loading, setLoading] = useState(true);
@@ -175,6 +175,7 @@ export function CompanionScreen() {
       <div><p className="companion-eyebrow">PIC</p><h1>המלווה של PIC</h1>
         <p>שיחה תומכת לצידך. הבחירות והתהליך נשארים בידיך.</p></div>
       <div className="companion-header-actions">
+        {authControl}
         <button type="button" onClick={() => { window.location.hash = ""; }}>חזרה ל-PIC</button>
         <button type="button" onClick={() => {
           setMemoryOpen((open) => !open);
